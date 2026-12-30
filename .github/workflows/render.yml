@@ -1,0 +1,32 @@
+
+name: Stickman Shorts Cloud Render
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check cloud environment
+        run: |
+          echo "GitHub cloud runner is working!"
+          echo "Node version:"
+          node --version
+          echo "Ubuntu version:"
+          cat /etc/os-release
+
+      - name: Create test file
+        run: |
+          mkdir -p output
+          echo "Cloud rendering setup successful!" > output/test.txt
+
+      - name: Upload test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: stickman-test
+          path: output/test.txt
