@@ -1,110 +1,151 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Stickman Shorts</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      overflow: hidden;
-      background: #87CEEB;
-      font-family: Arial, sans-serif;
-    }
-    canvas { display: block; }
-    #heading {
-      position: absolute;
-      top: 8%;
-      width: 100%;
-      text-align: center;
-      color: white;
-      font-size: 48px;
-      font-weight: bold;
-      text-shadow: 2px 3px 5px #333;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Stickman Scene</title>
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  overflow: hidden;
+  background: #87CEEB;
+  font-family: Arial, sans-serif;
+}
+
+#heading {
+  position: absolute;
+  top: 65px;
+  width: 100%;
+  text-align: center;
+  color: white;
+  font-size: 75px;
+  font-weight: 900;
+  z-index: 2;
+  text-shadow: 3px 4px 5px #333;
+}
+
+canvas { display: block; }
+</style>
 </head>
+
 <body>
-  <div id="heading">WHAT IF?</div>
+<div id="heading">WHAT IF?</div>
 
-  <script type="module">
-    import * as THREE from
-      'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x87CEEB);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#87CEEB');
 
-    const camera = new THREE.PerspectiveCamera(
-      45, 9 / 16, 0.1, 100
-    );
-    camera.position.set(0, 2, 8);
-    camera.lookAt(0, 1.5, 0);
+const camera = new THREE.PerspectiveCamera(
+  40, 540 / 960, 0.1, 100
+);
+camera.position.set(0, 2.8, 10);
+camera.lookAt(0, 1.8, 0);
 
-    const renderer = new THREE.WebGLRenderer({
-      antialias: true
-    });
-    renderer.setSize(1080, 1920);
-    renderer.setPixelRatio(1);
-    document.body.appendChild(renderer.domElement);
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+renderer.setSize(540, 960);
+renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 2));
+// Lighting
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777788, 2));
 
-    const ground = new THREE.Mesh(
-      new THREE.BoxGeometry(12, 0.3, 5),
-      new THREE.MeshStandardMaterial({ color: 0xC49A6C })
-    );
-    ground.position.y = -0.2;
-    scene.add(ground);
+const light = new THREE.DirectionalLight(0xffffff, 2.5);
+light.position.set(-4, 8, 6);
+scene.add(light);
 
-    const material = new THREE.MeshStandardMaterial({
-      color: 0x222222
-    });
+// Ground
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  new THREE.MeshStandardMaterial({ color: '#C49A6C' })
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.05;
+scene.add(ground);
 
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(0.35, 24, 24),
-      material
-    );
-    head.position.set(0, 2.6, 0);
-    scene.add(head);
+// Stickman
+const stickman = new THREE.Group();
+scene.add(stickman);
 
-    const body = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.09, 0.12, 1, 16),
-      material
-    );
-    body.position.set(0, 1.8, 0);
-    scene.add(body);
+const black = new THREE.MeshStandardMaterial({
+  color: '#171717',
+  roughness: 0.8
+});
 
-    function limb(x, y, length, angle) {
-      const part = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.055, length, 12),
-        material
-      );
-      part.position.set(x, y, 0);
-      part.rotation.z = angle;
-      scene.add(part);
-      return part;
-    }
+function sphere(x, y, z, radius) {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(radius, 32, 32),
+    black
+  );
+  mesh.position.set(x, y, z);
+  stickman.add(mesh);
+  return mesh;
+}
 
-    const leftArm = limb(-0.35, 1.95, 0.8, 0.5);
-    const rightArm = limb(0.35, 1.95, 0.8, -0.5);
-    const leftLeg = limb(-0.18, 0.9, 0.9, 0.2);
-    const rightLeg = limb(0.18, 0.9, 0.9, -0.2);
+function bone(start, end, radius = 0.065) {
+  const a = new THREE.Vector3(...start);
+  const b = new THREE.Vector3(...end);
+  const direction = new THREE.Vector3().subVectors(b, a);
 
-    const clock = new THREE.Clock();
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, direction.length(), 12),
+    black
+  );
 
-    function animate() {
-      requestAnimationFrame(animate);
+  mesh.position.copy(a).add(b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    direction.normalize()
+  );
 
-      const t = clock.getElapsedTime();
-      head.position.y = 2.6 + Math.sin(t * 2) * 0.04;
-      leftArm.rotation.z = 0.5 + Math.sin(t * 2) * 0.15;
-      rightArm.rotation.z = -0.5 - Math.sin(t * 2) * 0.15;
+  stickman.add(mesh);
+  return mesh;
+}
 
-      renderer.render(scene, camera);
-    }
+// Head
+sphere(0, 3.8, 0, 0.38);
 
-    animate();
-  </script>
+// Neck and torso
+bone([0, 3.4, 0], [0, 2.05, 0], 0.11);
+
+// Arms
+bone([0, 3.15, 0], [-0.75, 2.65, 0], 0.085);
+bone([-0.75, 2.65, 0], [-1.05, 1.95, 0], 0.075);
+
+bone([0, 3.15, 0], [0.75, 2.65, 0], 0.085);
+bone([0.75, 2.65, 0], [1.05, 1.95, 0], 0.075);
+
+// Legs
+bone([0, 2.05, 0], [-0.48, 1.05, 0], 0.09);
+bone([-0.48, 1.05, 0], [-0.55, 0.12, 0], 0.08);
+
+bone([0, 2.05, 0], [0.48, 1.05, 0], 0.09);
+bone([0.48, 1.05, 0], [0.55, 0.12, 0], 0.08);
+
+// Feet
+bone([-0.55, 0.12, 0], [-0.85, 0.12, 0], 0.08);
+bone([0.55, 0.12, 0], [0.85, 0.12, 0], 0.08);
+
+// Animation
+function animate(time) {
+  requestAnimationFrame(animate);
+
+  const t = time * 0.001;
+
+  stickman.position.y = Math.sin(t * 2) * 0.04;
+  stickman.rotation.y = Math.sin(t * 0.6) * 0.08;
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+</script>
 </body>
 </html>
