@@ -1,4 +1,3 @@
-
 import { chromium } from "playwright";
 import { createServer } from "http";
 import { readFile } from "fs/promises";
@@ -6,7 +5,7 @@ import { mkdir } from "fs/promises";
 
 const PORT = 4173;
 const FPS = 30;
-const DURATION = 10;
+const DURATION = 30;
 const TOTAL_FRAMES = FPS * DURATION;
 
 const server = createServer(async (req, res) => {
@@ -33,21 +32,21 @@ try {
     deviceScaleFactor: 1
   });
 
-  await page.goto(`http://127.0.0.1:${PORT}`);
-  await page.waitForTimeout(2000);
+  await page.goto(`http://127.0.0.1:${PORT}/?manual=1`);
+  await page.waitForFunction(() => window.isReady === true);
 
   for (let i = 0; i < TOTAL_FRAMES; i++) {
+    await page.evaluate((time) => window.setTime(time), i / FPS);
+
     const filename = `frames/frame-${String(i).padStart(4, "0")}.png`;
 
     await page.screenshot({
       path: filename,
       animations: "allow"
     });
-
-    await page.waitForTimeout(1000 / FPS);
   }
 
-  console.log("All frames captured successfully!");
+  console.log("All 900 frames captured successfully!");
 } finally {
   await browser.close();
   server.close();
