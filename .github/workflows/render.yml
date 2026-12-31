@@ -30,7 +30,7 @@ jobs:
       - name: Render video frames
         run: |
           mkdir -p output
-          node render.js
+          node src/render.js
 
       - name: Encode MP4
         run: |
