@@ -2,1229 +2,1566 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=540, height=960, initial-scale=1.0" />
-  <title>What If You Fell Into a Black Hole?</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QUANTIX — What If Earth Suddenly Stopped Spinning?</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
-      background: #000000;
       overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background: #050811;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: #f8fafc;
+      user-select: none;
     }
-
     #stage {
       position: relative;
-      width: 540px;
-      height: 960px;
+      width: 100vw;
+      height: 100vh;
       overflow: hidden;
-      background: #000000;
+      background: #050811;
     }
-
-    #webgl-canvas {
+    canvas#webgl {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
       display: block;
-      width: 540px;
-      height: 960px;
     }
-
-    /* Cinematic radial vignette & subtle depth framing */
     #vignette {
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(
-        ellipse at 50% 44%,
-        rgba(0, 0, 0, 0) 46%,
-        rgba(2, 4, 14, 0.42) 78%,
-        rgba(0, 0, 0, 0.85) 100%
-      );
-      z-index: 2;
-    }
-
-    /* Relativistic flash & transition overlay */
-    #flash-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: radial-gradient(
-        circle at 50% 48%,
-        rgba(255, 248, 225, 1) 0%,
-        rgba(255, 168, 76, 0.92) 38%,
-        rgba(46, 145, 255, 0.65) 75%,
-        rgba(0, 0, 0, 0.95) 100%
-      );
-      opacity: 0;
-      z-index: 3;
-    }
-
-    /* Fade in/out matte */
-    #fade-overlay {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      background: #000000;
-      opacity: 0;
+      background: radial-gradient(ellipse at center, rgba(5,8,17,0) 48%, rgba(5,8,17,0.68) 100%);
       z-index: 4;
     }
+    #flash-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: #ffffff;
+      opacity: 0;
+      z-index: 15;
+    }
+    #brand-bug {
+      position: absolute;
+      top: 4.5%;
+      left: 6%;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      opacity: 0.78;
+      letter-spacing: 0.24em;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(13px, 1.9vw, 24px);
+      color: #e2e8f0;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.75);
+    }
+    #brand-bug .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 14px #38bdf8;
+    }
+    #hook-title {
+      position: absolute;
+      top: 17%;
+      left: 8%;
+      right: 8%;
+      text-align: center;
+      z-index: 12;
+      opacity: 0;
+      transform: scale(1.18);
+      pointer-events: none;
+    }
+    #hook-title .kicker {
+      display: inline-block;
+      padding: 6px 16px;
+      border: 1px solid rgba(56, 189, 248, 0.6);
+      background: rgba(5, 8, 17, 0.72);
+      color: #38bdf8;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(12px, 1.8vw, 22px);
+      letter-spacing: 0.25em;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    #hook-title h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(32px, 6.2vw, 84px);
+      line-height: 0.98;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      text-shadow: 0 8px 36px rgba(0, 0, 0, 0.9), 0 0 28px rgba(56, 189, 248, 0.45);
+    }
+    #inertia-hud {
+      position: absolute;
+      top: 14%;
+      left: 7%;
+      right: 16%;
+      z-index: 11;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .hud-card {
+      background: rgba(5, 10, 22, 0.74);
+      border-left: 4px solid #38bdf8;
+      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      border-right: 1px solid rgba(148, 163, 184, 0.16);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+      padding: 12px 18px;
+      border-radius: 6px;
+      backdrop-filter: blur(6px);
+      width: fit-content;
+    }
+    .hud-label {
+      font-size: clamp(10px, 1.4vw, 18px);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+    .hud-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: clamp(20px, 3.6vw, 46px);
+      font-weight: 700;
+      color: #38bdf8;
+      line-height: 1.05;
+    }
+    .hud-sub {
+      font-size: clamp(11px, 1.5vw, 19px);
+      color: #e2e8f0;
+      margin-top: 4px;
+    }
+    #climate-hud {
+      position: absolute;
+      top: 14%;
+      left: 7%;
+      right: 16%;
+      z-index: 11;
+      opacity: 0;
+      pointer-events: none;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #climate-hud .hud-card.warm { border-left-color: #f59e0b; }
+    #climate-hud .hud-card.warm .hud-value { color: #f59e0b; }
+    #climate-hud .hud-card.cold { border-left-color: #38bdf8; }
+    #outro-brand {
+      position: absolute;
+      top: 19%;
+      left: 0;
+      right: 0;
+      z-index: 14;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+    }
+    #outro-emblem {
+      width: clamp(64px, 10vw, 120px);
+      height: clamp(64px, 10vw, 120px);
+      margin-bottom: 18px;
+      filter: drop-shadow(0 0 22px rgba(56, 189, 248, 0.65));
+    }
+    #outro-wordmark {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: clamp(42px, 7.6vw, 104px);
+      letter-spacing: 0.28em;
+      padding-left: 0.28em;
+      color: #ffffff;
+      text-shadow: 0 6px 32px rgba(56, 189, 248, 0.45);
+    }
+    #outro-tagline {
+      margin-top: 10px;
+      font-size: clamp(12px, 1.8vw, 24px);
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: #94a3b8;
+    }
+    #subtitle-wrap {
+      position: absolute;
+      bottom: 24%;
+      left: 8%;
+      right: 14%;
+      z-index: 13;
+      text-align: center;
+      pointer-events: none;
+    }
+    #subtitle-text {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 10px;
+      background: rgba(5, 8, 17, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: clamp(18px, 3.1vw, 40px);
+      line-height: 1.25;
+      color: #ffffff;
+      text-shadow: 0 3px 14px rgba(0, 0, 0, 0.95);
+      opacity: 0;
+    }
+    #subtitle-text .accent { color: #38bdf8; }
+    #preview-controls {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(10, 15, 30, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    #preview-controls button {
+      background: #38bdf8;
+      color: #050811;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #preview-controls input[type="range"] {
+      width: 220px;
+      accent-color: #38bdf8;
+    }
+    #frame-readout {
+      font-variant-numeric: tabular-nums;
+      min-width: 96px;
+      color: #cbd5e1;
+    }
+    body.render-mode #preview-controls { display: none !important; }
   </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="stage">
-    <canvas id="webgl-canvas" width="540" height="960"></canvas>
+    <canvas id="webgl"></canvas>
     <div id="vignette"></div>
-    <div id="flash-overlay"></div>
-    <div id="fade-overlay"></div>
+    <div id="flash-layer"></div>
+
+    <div id="brand-bug">
+      <span class="dot"></span>
+      <span>QUANTIX</span>
+    </div>
+
+    <div id="hook-title">
+      <div class="kicker">ROTATION: 0.0 KM/H</div>
+      <h1>EARTH JUST<br />STOPPED!</h1>
+    </div>
+
+    <div id="inertia-hud">
+      <div class="hud-card">
+        <div class="hud-label">Eastward Surface Inertia</div>
+        <div class="hud-value" id="hud-speed">1,670 KM/H →</div>
+        <div class="hud-sub">At equator • Lower toward the poles</div>
+      </div>
+    </div>
+
+    <div id="climate-hud">
+      <div class="hud-card warm">
+        <div class="hud-label">Daylight Hemisphere</div>
+        <div class="hud-value">~6 MONTHS</div>
+        <div class="hud-sub">Continuous solar heating</div>
+      </div>
+      <div class="hud-card cold">
+        <div class="hud-label">Night Hemisphere</div>
+        <div class="hud-value">~6 MONTHS</div>
+        <div class="hud-sub">Deep atmospheric freeze</div>
+      </div>
+    </div>
+
+    <div id="outro-brand">
+      <svg id="outro-emblem" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="60" cy="60" r="46" stroke="#38BDF8" stroke-width="3.5" stroke-opacity="0.85" />
+        <ellipse cx="60" cy="60" rx="54" ry="20" transform="rotate(-24 60 60)" stroke="#F59E0B" stroke-width="2.5" stroke-opacity="0.9" />
+        <circle cx="60" cy="60" r="16" fill="#38BDF8" fill-opacity="0.22" stroke="#FFFFFF" stroke-width="3" />
+        <circle cx="98" cy="43" r="5" fill="#FFFFFF" />
+      </svg>
+      <div id="outro-wordmark">QUANTIX</div>
+      <div id="outro-tagline">Science Beyond Intuition</div>
+    </div>
+
+    <div id="subtitle-wrap">
+      <div id="subtitle-text"></div>
+    </div>
+
+    <div id="preview-controls">
+      <button id="play-btn">Play</button>
+      <input id="scrubber" type="range" min="0" max="899" value="0" />
+      <span id="frame-readout">000 / 899</span>
+    </div>
   </div>
 
-  <!-- Three.js r149 UMD build via jsDelivr CDN (works on both http:// and file:// in headless Chromium) -->
-  <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
 
-  <script>
-    (function () {
-      'use strict';
+    // =========================================================================
+    // 1. GLOBAL CONSTANTS & RENDER MODE
+    // =========================================================================
+    const FPS = 30;
+    const TOTAL_FRAMES = 900;
+    const params = new URLSearchParams(window.location.search);
+    const IS_RENDER_MODE = params.get('render') === '1';
+    if (IS_RENDER_MODE) document.body.classList.add('render-mode');
 
-      // =========================================================================
-      // 1. DETERMINISTIC SEEDED PRNG & MATH HELPERS
-      // =========================================================================
-      function createSeededRandom(seed) {
-        let s = seed >>> 0;
-        return function () {
-          s = (s + 0x6D2B79F5) | 0;
-          let t = Math.imul(s ^ (s >>> 15), 1 | s);
-          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-      }
+    const canvas = document.getElementById('webgl');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: false,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true
+    });
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-      const rand = createSeededRandom(20261231);
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#050811');
 
-      function clamp(v, min, max) {
-        return Math.max(min, Math.min(max, v));
-      }
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1500);
+    camera.position.set(0, 0.4, 9.5);
 
-      function lerp(a, b, t) {
-        return a + (b - a) * t;
-      }
+    function resize() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      renderer.setPixelRatio(IS_RENDER_MODE ? 1 : Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    resize();
+    window.addEventListener('resize', resize);
 
-      function smoothstep(edge0, edge1, x) {
-        const t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
-        return t * t * (3.0 - 2.0 * t);
-      }
-
-      function smootherstep(edge0, edge1, x) {
-        const t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
-        return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
-      }
-
-      function easeInQuad(t) {
-        return t * t;
-      }
-
-      function easeOutCubic(t) {
-        return 1.0 - Math.pow(1.0 - t, 3.0);
-      }
-
-      function easeInOutCubic(t) {
-        return t < 0.5 ? 4.0 * t * t * t : 1.0 - Math.pow(-2.0 * t + 2.0, 3.0) / 2.0;
-      }
-
-      // =========================================================================
-      // 2. RENDERER, SCENE, CAMERA (EXACT 540x960 VERTICAL 9:16)
-      // =========================================================================
-      const WIDTH = 540;
-      const HEIGHT = 960;
-      const DURATION = 30.0;
-
-      const canvas = document.getElementById('webgl-canvas');
-      const flashOverlay = document.getElementById('flash-overlay');
-      const fadeOverlay = document.getElementById('fade-overlay');
-
-      const renderer = new THREE.WebGLRenderer({
-        canvas: canvas,
-        antialias: true,
-        alpha: false,
-        powerPreference: 'high-performance',
-        preserveDrawingBuffer: true
-      });
-      renderer.setSize(WIDTH, HEIGHT, false);
-      renderer.setPixelRatio(1);
-      renderer.outputEncoding = THREE.sRGBEncoding;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
-      renderer.shadowMap.enabled = true;
-      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-      const scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x02030a);
-      scene.fog = new THREE.FogExp2(0x030510, 0.0085);
-
-      const camera = new THREE.PerspectiveCamera(48, WIDTH / HEIGHT, 0.1, 260);
-
-      // =========================================================================
-      // 3. PROCEDURAL TEXTURES (NO EXTERNAL ASSETS)
-      // =========================================================================
-      function createRadialGlowTexture(innerColor, midColor, outerColor, size) {
-        const c = document.createElement('canvas');
-        c.width = size;
-        c.height = size;
-        const ctx = c.getContext('2d');
-        const half = size / 2;
-        const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
-        grad.addColorStop(0.0, innerColor);
-        grad.addColorStop(0.28, midColor);
-        grad.addColorStop(0.65, outerColor);
-        grad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, size, size);
-        const tex = new THREE.CanvasTexture(c);
-        tex.needsUpdate = true;
-        return tex;
-      }
-
-      const starTex = createRadialGlowTexture(
-        'rgba(255,255,255,1.0)',
-        'rgba(220,235,255,0.6)',
-        'rgba(120,170,255,0.08)',
-        64
-      );
-      const warmGlowTex = createRadialGlowTexture(
-        'rgba(255,220,150,0.95)',
-        'rgba(255,120,30,0.42)',
-        'rgba(60,130,255,0.10)',
-        256
-      );
-      const emberTex = createRadialGlowTexture(
-        'rgba(255,250,220,1.0)',
-        'rgba(255,140,40,0.75)',
-        'rgba(255,60,10,0.0)',
-        64
-      );
-
-      // =========================================================================
-      // 4. DEEP SPACE ENVIRONMENT: NEBULA DOME & MULTI-LAYER STARFIELD
-      // =========================================================================
-      const nebulaUniforms = {
-        uTime: { value: 0.0 },
-        uIntensity: { value: 1.0 }
+    function mulberry32(seed) {
+      return function () {
+        let t = (seed += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
+    }
 
-      const nebulaMaterial = new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: nebulaUniforms,
-        vertexShader: `
-          varying vec3 vWorldDir;
-          void main() {
-            vWorldDir = normalize(position);
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uIntensity;
-          varying vec3 vWorldDir;
+    // =========================================================================
+    // 2. SPACE ENVIRONMENT + HERO 3D EARTH (SCENES 1, 4, 5)
+    // =========================================================================
+    const spaceGroup = new THREE.Group();
+    scene.add(spaceGroup);
 
-          float hash(vec3 p) {
-            p = fract(p * 0.3183099 + 0.1);
-            p *= 17.0;
-            return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-          }
+    const spaceSun = new THREE.DirectionalLight('#fff4e0', 3.4);
+    spaceSun.position.set(16, 4, 12);
+    spaceGroup.add(spaceSun);
 
-          float noise(vec3 x) {
-            vec3 i = floor(x);
-            vec3 f = fract(x);
-            f = f * f * (3.0 - 2.0 * f);
-            return mix(
-              mix(mix(hash(i + vec3(0.0,0.0,0.0)), hash(i + vec3(1.0,0.0,0.0)), f.x),
-                  mix(hash(i + vec3(0.0,1.0,0.0)), hash(i + vec3(1.0,1.0,0.0)), f.x), f.y),
-              mix(mix(hash(i + vec3(0.0,0.0,1.0)), hash(i + vec3(1.0,0.0,1.0)), f.x),
-                  mix(hash(i + vec3(0.0,1.0,1.0)), hash(i + vec3(1.0,1.0,1.0)), f.x), f.y),
-              f.z
-            );
-          }
+    const spaceRim = new THREE.DirectionalLight('#38bdf8', 0.55);
+    spaceRim.position.set(-12, -3, -10);
+    spaceGroup.add(spaceRim);
 
-          float fbm(vec3 p) {
-            float v = 0.0;
-            float a = 0.5;
-            for (int i = 0; i < 4; i++) {
-              v += a * noise(p);
-              p = p * 2.03 + vec3(1.7, 9.2, 3.4);
-              a *= 0.5;
-            }
-            return v;
-          }
+    const spaceAmbient = new THREE.AmbientLight('#1e293b', 0.35);
+    spaceGroup.add(spaceAmbient);
 
-          void main() {
-            vec3 dir = normalize(vWorldDir);
-            float n1 = fbm(dir * 2.6 + vec3(0.0, uTime * 0.015, 0.0));
-            float n2 = fbm(dir * 5.2 - vec3(uTime * 0.01, 0.0, uTime * 0.012));
-
-            // Galactic dust band
-            float band = exp(-abs(dir.y * 2.4 + dir.x * 0.7 - 0.15) * 3.2);
-
-            vec3 deepSpace = vec3(0.008, 0.012, 0.032);
-            vec3 blueNebula = vec3(0.05, 0.16, 0.36);
-            vec3 violetNebula = vec3(0.16, 0.06, 0.28);
-            vec3 warmDust = vec3(0.32, 0.13, 0.05);
-
-            vec3 col = deepSpace;
-            col += blueNebula * smoothstep(0.35, 0.85, n1) * 0.55;
-            col += violetNebula * smoothstep(0.45, 0.90, n2) * band * 0.75;
-            col += warmDust * smoothstep(0.55, 0.92, n1 * n2 * 1.6) * band * 0.65;
-
-            col *= uIntensity;
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `
-      });
-
-      const nebulaDome = new THREE.Mesh(new THREE.SphereGeometry(140, 32, 24), nebulaMaterial);
-      scene.add(nebulaDome);
-
-      // Multi-layered deterministic starfield
-      function createStarLayer(count, minRadius, maxRadius, baseSize) {
-        const positions = new Float32Array(count * 3);
-        const colors = new Float32Array(count * 3);
-
-        const palette = [
-          new THREE.Color(0xffffff),
-          new THREE.Color(0xcce4ff),
-          new THREE.Color(0x99c8ff),
-          new THREE.Color(0xffe3b8),
-          new THREE.Color(0xffc088)
-        ];
-
-        for (let i = 0; i < count; i++) {
-          const u = rand();
-          const v = rand();
-          const theta = u * Math.PI * 2.0;
-          const phi = Math.acos(2.0 * v - 1.0);
-          const r = lerp(minRadius, maxRadius, Math.pow(rand(), 0.7));
-
-          positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-          positions[i * 3 + 1] = r * Math.cos(phi);
-          positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-
-          const c = palette[Math.floor(rand() * palette.length)];
-          const brightness = lerp(0.45, 1.0, rand());
-          colors[i * 3] = c.r * brightness;
-          colors[i * 3 + 1] = c.g * brightness;
-          colors[i * 3 + 2] = c.b * brightness;
-        }
-
-        const geom = new THREE.BufferGeometry();
-        geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-        geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-        const mat = new THREE.PointsMaterial({
-          size: baseSize,
-          map: starTex,
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.92,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false,
-          sizeAttenuation: true
-        });
-
-        return new THREE.Points(geom, mat);
+    // Starfield
+    {
+      const rng = mulberry32(4201);
+      const starCount = 2400;
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+      const palette = [
+        new THREE.Color('#ffffff'),
+        new THREE.Color('#cce7ff'),
+        new THREE.Color('#ffe8c2'),
+        new THREE.Color('#93c5fd')
+      ];
+      for (let i = 0; i < starCount; i++) {
+        const r = 120 + rng() * 260;
+        const theta = rng() * Math.PI * 2;
+        const phi = Math.acos(2 * rng() - 1);
+        positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+        positions[i * 3 + 2] = r * Math.cos(phi);
+        const c = palette[Math.floor(rng() * palette.length)];
+        const b = 0.55 + rng() * 0.45;
+        colors[i * 3] = c.r * b;
+        colors[i * 3 + 1] = c.g * b;
+        colors[i * 3 + 2] = c.b * b;
       }
-
-      const farStars = createStarLayer(1800, 65, 130, 0.95);
-      const midStars = createStarLayer(650, 28, 68, 0.65);
-      scene.add(farStars);
-      scene.add(midStars);
-
-      // =========================================================================
-      // 5. DETAILED 3D BLACK HOLE (EVENT HORIZON + ACCRETION DISK + LENSING)
-      // =========================================================================
-      const BLACK_HOLE_POS = new THREE.Vector3(0.0, 3.2, -14.5);
-      const blackHoleGroup = new THREE.Group();
-      blackHoleGroup.position.copy(BLACK_HOLE_POS);
-      scene.add(blackHoleGroup);
-
-      // 5a. Event Horizon Core (pure black light-absorbing sphere)
-      const EH_RADIUS = 2.45;
-      const horizonCore = new THREE.Mesh(
-        new THREE.SphereGeometry(EH_RADIUS, 48, 48),
-        new THREE.MeshBasicMaterial({ color: 0x000000 })
-      );
-      blackHoleGroup.add(horizonCore);
-
-      // 5b. Razor-Sharp Photon Ring / Fresnel Rim Shell
-      const photonRingUniforms = {
-        uTime: { value: 0.0 },
-        uBoost: { value: 1.0 }
-      };
-
-      const photonRingMat = new THREE.ShaderMaterial({
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const starMat = new THREE.PointsMaterial({
+        size: 0.72,
+        vertexColors: true,
         transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        uniforms: photonRingUniforms,
-        vertexShader: `
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
-            vNormal = normalize(normalMatrix * normal);
-            vViewDir = normalize(-mvPos.xyz);
-            gl_Position = projectionMatrix * mvPos;
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uBoost;
-          varying vec3 vNormal;
-          varying vec3 vViewDir;
-          void main() {
-            float ndotv = clamp(dot(vNormal, vViewDir), 0.0, 1.0);
-            float rim = pow(1.0 - ndotv, 5.5);
-            float tightRing = pow(1.0 - ndotv, 14.0);
-            float shimmer = 0.9 + 0.1 * sin(uTime * 5.0 + vNormal.x * 8.0 + vNormal.y * 6.0);
-
-            vec3 orangeGlow = vec3(1.0, 0.56, 0.16);
-            vec3 blueShift = vec3(0.35, 0.72, 1.0);
-            vec3 whiteCore = vec3(1.0, 0.96, 0.88);
-
-            // Subtle relativistic Doppler color split (left warmer/brighter, right cooler blue)
-            float doppler = smoothstep(-0.6, 0.6, vNormal.x);
-            vec3 rimCol = mix(orangeGlow, blueShift, doppler * 0.45);
-            vec3 col = rimCol * rim * 1.45 + whiteCore * tightRing * 2.2;
-            col *= shimmer * uBoost;
-
-            float alpha = clamp(rim * 1.15 + tightRing, 0.0, 1.0);
-            gl_FragColor = vec4(col, alpha);
-          }
-        `
-      });
-
-      const photonRingMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(EH_RADIUS * 1.06, 48, 48),
-        photonRingMat
-      );
-      blackHoleGroup.add(photonRingMesh);
-
-      // 5c. Primary Swirling Orange/Blue Accretion Disk Shader
-      const diskUniforms = {
-        uTime: { value: 0.0 },
-        uIntensity: { value: 1.0 }
-      };
-
-      const accretionDiskMat = new THREE.ShaderMaterial({
-        transparent: true,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        uniforms: diskUniforms,
-        vertexShader: `
-          varying vec2 vUv;
-          varying vec3 vLocalPos;
-          void main() {
-            vUv = uv;
-            vLocalPos = position;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uIntensity;
-          varying vec2 vUv;
-          varying vec3 vLocalPos;
-
-          float hash21(vec2 p) {
-            p = fract(p * vec2(123.34, 456.21));
-            p += dot(p, p + 45.32);
-            return fract(p.x * p.y);
-          }
-
-          float noise2(vec2 p) {
-            vec2 i = floor(p);
-            vec2 f = fract(p);
-            f = f * f * (3.0 - 2.0 * f);
-            float a = hash21(i);
-            float b = hash21(i + vec2(1.0, 0.0));
-            float c = hash21(i + vec2(0.0, 1.0));
-            float d = hash21(i + vec2(1.0, 1.0));
-            return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-          }
-
-          float fbm2(vec2 p) {
-            float v = 0.0;
-            float a = 0.5;
-            for (int i = 0; i < 4; i++) {
-              v += a * noise2(p);
-              p *= 2.05;
-              a *= 0.5;
-            }
-            return v;
-          }
-
-          void main() {
-            vec2 p = vLocalPos.xy;
-            float r = length(p);
-            float innerR = 2.65;
-            float outerR = 11.2;
-
-            if (r < innerR || r > outerR) discard;
-
-            float normR = (r - innerR) / (outerR - innerR);
-            float angle = atan(p.y, p.x);
-
-            // Differential Keplerian orbital swirl (inner orbits faster)
-            float angularSpeed = (1.6 / (0.35 + normR * 1.4));
-            float swirlAngle = angle + uTime * angularSpeed + 4.8 / (normR + 0.35);
-
-            vec2 spiralCoord = vec2(cos(swirlAngle), sin(swirlAngle)) * (2.2 + normR * 4.2);
-            float streaks = fbm2(spiralCoord + vec2(normR * 7.0, -uTime * 0.45));
-            float fineRings = 0.5 + 0.5 * sin(normR * 36.0 - uTime * 2.2 + streaks * 4.0);
-            float density = mix(streaks, fineRings, 0.35);
-
-            // Smooth inner/outer radial envelope
-            float innerFade = smoothstep(0.0, 0.07, normR);
-            float outerFade = 1.0 - smoothstep(0.45, 1.0, normR);
-            float envelope = innerFade * outerFade;
-
-            // Relativistic Doppler beaming: left side brighter & hotter, right outer edge cooler cyan-blue
-            float doppler = clamp(0.5 - 0.5 * cos(angle + 0.35), 0.0, 1.0);
-            float beaming = mix(0.68, 1.48, doppler);
-
-            vec3 hotWhite = vec3(1.0, 0.96, 0.86);
-            vec3 brightOrange = vec3(1.0, 0.48, 0.10);
-            vec3 deepAmber = vec3(0.85, 0.22, 0.04);
-            vec3 electricBlue = vec3(0.18, 0.58, 1.0);
-
-            vec3 col = mix(hotWhite, brightOrange, smoothstep(0.0, 0.28, normR));
-            col = mix(col, deepAmber, smoothstep(0.28, 0.65, normR));
-
-            // Blend ionized blue plasma along outer rim & Doppler-shifted arcs
-            float blueFactor = smoothstep(0.32, 0.92, normR) * (0.45 + 0.55 * (1.0 - doppler));
-            col = mix(col, electricBlue, blueFactor * 0.85);
-
-            // Incandescent innermost photon edge
-            float innerHot = exp(-normR * 14.0);
-            col += hotWhite * innerHot * 1.4;
-
-            float alpha = envelope * (0.38 + 0.85 * density) * beaming;
-            col *= (0.75 + 0.75 * density) * beaming * uIntensity;
-
-            gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
-          }
-        `
-      });
-
-      const diskPlane = new THREE.Mesh(new THREE.PlaneGeometry(23.0, 23.0, 1, 1), accretionDiskMat);
-      diskPlane.rotation.x = -Math.PI * 0.43;
-      diskPlane.rotation.y = 0.16;
-      blackHoleGroup.add(diskPlane);
-
-      // Secondary thinner plasma sheet for volumetric thickness
-      const diskPlane2 = new THREE.Mesh(new THREE.PlaneGeometry(20.5, 20.5, 1, 1), accretionDiskMat);
-      diskPlane2.rotation.x = -Math.PI * 0.43 + 0.045;
-      diskPlane2.rotation.y = 0.16;
-      diskPlane2.position.y = 0.08;
-      blackHoleGroup.add(diskPlane2);
-
-      // 5d. Gravitational Lensing Halo (bends accretion light over & under the black hole)
-      const lensingUniforms = {
-        uTime: { value: 0.0 },
-        uIntensity: { value: 1.0 }
-      };
-
-      const lensingMat = new THREE.ShaderMaterial({
-        transparent: true,
-        side: THREE.DoubleSide,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        uniforms: lensingUniforms,
-        vertexShader: `
-          varying vec3 vLocalPos;
-          void main() {
-            vLocalPos = position;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform float uTime;
-          uniform float uIntensity;
-          varying vec3 vLocalPos;
-
-          void main() {
-            vec2 p = vLocalPos.xy;
-            float r = length(p);
-            float angle = atan(p.y, p.x);
-
-            // Arching ring hugging the event horizon top & bottom
-            float ringDist = abs(r - 2.95);
-            float arch = exp(-ringDist * 2.1);
-            float outerHalo = exp(-abs(r - 3.65) * 0.95) * 0.45;
-
-            // Stronger on upper/lower arcs (vertical lensing of far side of disk)
-            float verticalBias = 0.45 + 0.55 * abs(sin(angle));
-            float wave = 0.85 + 0.15 * sin(angle * 6.0 - uTime * 2.8);
-
-            vec3 orange = vec3(1.0, 0.52, 0.14);
-            vec3 cyan = vec3(0.22, 0.65, 1.0);
-            vec3 col = mix(orange, cyan, smoothstep(2.9, 4.4, r) * 0.72);
-
-            // Inner black cutout mask
-            float mask = smoothstep(2.42, 2.62, r);
-            float alpha = (arch + outerHalo) * verticalBias * wave * mask;
-            col *= (1.1 + 0.5 * arch) * uIntensity;
-
-            gl_FragColor = vec4(col, clamp(alpha * 0.82, 0.0, 1.0));
-          }
-        `
-      });
-
-      const lensingHalo = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 11.5), lensingMat);
-      blackHoleGroup.add(lensingHalo);
-
-      // Soft volumetric bloom sprite behind black hole
-      const bhGlowSprite = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: warmGlowTex,
-          color: 0xffa055,
-          transparent: true,
-          opacity: 0.42,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        })
-      );
-      bhGlowSprite.scale.set(22, 22, 1);
-      bhGlowSprite.position.z = -1.2;
-      blackHoleGroup.add(bhGlowSprite);
-
-      // =========================================================================
-      // 6. ORBITING ACCRETION PARTICLES & RELATIVISTIC SPEED LINES
-      // =========================================================================
-      const EMBER_COUNT = 750;
-      const emberBaseData = [];
-      const emberPositions = new Float32Array(EMBER_COUNT * 3);
-      const emberColors = new Float32Array(EMBER_COUNT * 3);
-
-      for (let i = 0; i < EMBER_COUNT; i++) {
-        const radius = lerp(2.9, 11.5, Math.pow(rand(), 0.85));
-        const angle = rand() * Math.PI * 2.0;
-        const speed = lerp(0.5, 1.6, 1.0 - (radius - 2.9) / 8.6);
-        const yOff = (rand() - 0.5) * lerp(0.25, 1.4, (radius - 2.9) / 8.6);
-        const isBlue = radius > 6.6 && rand() > 0.35;
-
-        emberBaseData.push({ radius, angle, speed, yOff });
-
-        const c = isBlue
-          ? new THREE.Color(0x4cb4ff)
-          : (radius < 4.5 ? new THREE.Color(0xffe0a8) : new THREE.Color(0xff7722));
-        emberColors[i * 3] = c.r;
-        emberColors[i * 3 + 1] = c.g;
-        emberColors[i * 3 + 2] = c.b;
-      }
-
-      const emberGeom = new THREE.BufferGeometry();
-      emberGeom.setAttribute('position', new THREE.BufferAttribute(emberPositions, 3));
-      emberGeom.setAttribute('color', new THREE.BufferAttribute(emberColors, 3));
-
-      const emberSystem = new THREE.Points(
-        emberGeom,
-        new THREE.PointsMaterial({
-          size: 0.24,
-          map: emberTex,
-          vertexColors: true,
-          transparent: true,
-          opacity: 0.88,
-          blending: THREE.AdditiveBlending,
-          depthWrite: false
-        })
-      );
-      emberSystem.rotation.x = 0.22;
-      emberSystem.rotation.z = -0.14;
-      blackHoleGroup.add(emberSystem);
-
-      // Spacetime Time-Dilation Ripple Rings (appear in Stage 3 & 4)
-      const rippleRings = [];
-      for (let i = 0; i < 4; i++) {
-        const ringMat = new THREE.MeshBasicMaterial({
-          color: i % 2 === 0 ? 0x4db8ff : 0xff9a3d,
-          transparent: true,
-          opacity: 0.0,
-          blending: THREE.AdditiveBlending,
-          side: THREE.DoubleSide,
-          depthWrite: false
-        });
-        const ringMesh = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.04, 64), ringMat);
-        scene.add(ringMesh);
-        rippleRings.push(ringMesh);
-      }
-
-      // Radial Warp Speed-Lines (pulling into the black hole)
-      const STREAK_COUNT = 110;
-      const streakData = [];
-      const streakPositions = new Float32Array(STREAK_COUNT * 6);
-      for (let i = 0; i < STREAK_COUNT; i++) {
-        const ang = rand() * Math.PI * 2.0;
-        const rad = lerp(2.2, 7.8, rand());
-        const phase = rand();
-        const speed = lerp(0.35, 0.9, rand());
-        streakData.push({ ang, rad, phase, speed });
-      }
-      const streakGeom = new THREE.BufferGeometry();
-      streakGeom.setAttribute('position', new THREE.BufferAttribute(streakPositions, 3));
-      const streakMat = new THREE.LineBasicMaterial({
-        color: 0x9fd4ff,
-        transparent: true,
-        opacity: 0.0,
-        blending: THREE.AdditiveBlending,
+        opacity: 0.92,
         depthWrite: false
       });
-      const speedLines = new THREE.LineSegments(streakGeom, streakMat);
-      scene.add(speedLines);
+      spaceGroup.add(new THREE.Points(starGeo, starMat));
+    }
 
-      // =========================================================================
-      // 7. ARTICULATED 3D STICKMAN RIG (CAPSULE LIMBS + JOINTS + VISOR)
-      // =========================================================================
-      const stickmanRoot = new THREE.Group();
-      scene.add(stickmanRoot);
-
-      // Stretch container for Stage 4 spaghettification
-      const stickmanStretch = new THREE.Group();
-      stickmanRoot.add(stickmanStretch);
-
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: 0xeef3ff,
-        roughness: 0.34,
-        metalness: 0.14,
-        emissive: new THREE.Color(0x182542),
-        emissiveIntensity: 0.45
-      });
-
-      const jointMat = new THREE.MeshStandardMaterial({
-        color: 0x2a354d,
-        roughness: 0.45,
-        metalness: 0.35
-      });
-
-      const visorMat = new THREE.MeshStandardMaterial({
-        color: 0x0b1220,
-        roughness: 0.12,
-        metalness: 0.85,
-        emissive: new THREE.Color(0x28c8ff),
-        emissiveIntensity: 0.95
-      });
-
-      const coreBeaconMat = new THREE.MeshStandardMaterial({
-        color: 0x4de2ff,
-        emissive: new THREE.Color(0x2cbdff),
-        emissiveIntensity: 1.5,
-        roughness: 0.2
-      });
-
-      function makeLimb(radius, length, mat) {
-        const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 8, 14), mat);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        return mesh;
+    const NOISE_GLSL = `
+      vec4 permute(vec4 x){return mod(((x*34.0)+1.0)*x, 289.0);}
+      vec4 taylorInvSqrt(vec4 r){return 1.79284291400159 - 0.85373472095314 * r;}
+      float snoise(vec3 v){
+        const vec2 C = vec2(1.0/6.0, 1.0/3.0);
+        const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+        vec3 i  = floor(v + dot(v, C.yyy));
+        vec3 x0 = v - i + dot(i, C.xxx);
+        vec3 g = step(x0.yzx, x0.xyz);
+        vec3 l = 1.0 - g;
+        vec3 i1 = min(g.xyz, l.zxy);
+        vec3 i2 = max(g.xyz, l.zxy);
+        vec3 x1 = x0 - i1 + C.xxx;
+        vec3 x2 = x0 - i2 + C.yyy;
+        vec3 x3 = x0 - D.yyy;
+        i = mod(i, 289.0);
+        vec4 p = permute(permute(permute(
+          i.z + vec4(0.0, i1.z, i2.z, 1.0))
+          + i.y + vec4(0.0, i1.y, i2.y, 1.0))
+          + i.x + vec4(0.0, i1.x, i2.x, 1.0));
+        float n_ = 1.0/7.0;
+        vec3 ns = n_ * D.wyz - D.xzx;
+        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
+        vec4 x_ = floor(j * ns.z);
+        vec4 y_ = floor(j - 7.0 * x_);
+        vec4 x = x_ * ns.x + ns.yyyy;
+        vec4 y = y_ * ns.x + ns.yyyy;
+        vec4 h = 1.0 - abs(x) - abs(y);
+        vec4 b0 = vec4(x.xy, y.xy);
+        vec4 b1 = vec4(x.zw, y.zw);
+        vec4 s0 = floor(b0)*2.0 + 1.0;
+        vec4 s1 = floor(b1)*2.0 + 1.0;
+        vec4 sh = -step(h, vec4(0.0));
+        vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy;
+        vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
+        vec3 p0 = vec3(a0.xy, h.x);
+        vec3 p1 = vec3(a0.zw, h.y);
+        vec3 p2 = vec3(a1.xy, h.z);
+        vec3 p3 = vec3(a1.zw, h.w);
+        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
+        p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
+        vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
+        m = m * m;
+        return 42.0 * dot(m*m, vec4(dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3)));
       }
-
-      function makeJoint(radius) {
-        const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 14, 14), jointMat);
-        mesh.castShadow = true;
-        return mesh;
+      float fbm(vec3 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 6; i++) {
+          v += a * snoise(p);
+          p = p * 2.04 + vec3(13.7, -7.2, 5.4);
+          a *= 0.5;
+        }
+        return v;
       }
+    `;
 
-      // Pelvis & Torso
+    const earthGroup = new THREE.Group();
+    earthGroup.rotation.z = THREE.MathUtils.degToRad(23.4);
+    spaceGroup.add(earthGroup);
+
+    const earthUniforms = {
+      uSunDir: { value: new THREE.Vector3(0.78, 0.22, 0.58).normalize() },
+      uTime: { value: 0 },
+      uClimateShift: { value: 0 },
+      uFreezePulse: { value: 0 }
+    };
+
+    const earthMat = new THREE.ShaderMaterial({
+      uniforms: earthUniforms,
+      vertexShader: `
+        varying vec3 vNormalWorld;
+        varying vec3 vPosWorld;
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = normalize(position);
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vPosWorld = worldPos.xyz;
+          vNormalWorld = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform float uTime;
+        uniform float uClimateShift;
+        uniform float uFreezePulse;
+        varying vec3 vNormalWorld;
+        varying vec3 vPosWorld;
+        varying vec3 vLocalPos;
+        ${NOISE_GLSL}
+
+        void main() {
+          vec3 p = vLocalPos;
+          float lat = abs(p.y);
+
+          float cont = fbm(p * 1.65 + vec3(0.4, -0.2, 1.1));
+          float detail = fbm(p * 6.8);
+          float elevation = cont + detail * 0.24;
+
+          float seaLevel = 0.04 + uClimateShift * (0.26 * (1.0 - smoothstep(0.0, 0.72, lat)) - 0.18 * smoothstep(0.45, 0.9, lat));
+          float isLand = smoothstep(seaLevel - 0.025, seaLevel + 0.025, elevation);
+
+          float oceanDepth = clamp((seaLevel - elevation) * 3.2, 0.0, 1.0);
+          vec3 shallowOcean = vec3(0.05, 0.34, 0.56);
+          vec3 deepOcean = vec3(0.015, 0.09, 0.22);
+          vec3 oceanCol = mix(shallowOcean, deepOcean, oceanDepth);
+
+          float moisture = fbm(p * 2.9 + vec3(5.2, 1.4, -3.8));
+          vec3 forest = vec3(0.08, 0.26, 0.11);
+          vec3 desert = vec3(0.58, 0.45, 0.28);
+          vec3 rock = vec3(0.32, 0.30, 0.28);
+          vec3 ice = vec3(0.86, 0.92, 0.97);
+
+          float desertMask = smoothstep(0.05, 0.42, 1.0 - lat * 2.1) * smoothstep(-0.15, 0.35, moisture);
+          vec3 landCol = mix(forest, desert, desertMask);
+          landCol = mix(landCol, rock, smoothstep(0.32, 0.58, elevation));
+
+          float polarIce = smoothstep(0.76, 0.88, lat + detail * 0.06);
+          landCol = mix(landCol, ice, polarIce);
+
+          vec3 surfaceCol = mix(oceanCol, landCol, isLand);
+
+          vec3 N = normalize(vNormalWorld);
+          vec3 V = normalize(cameraPosition - vPosWorld);
+          vec3 L = normalize(uSunDir);
+          float NdotL = dot(N, L);
+
+          vec3 scorchedCol = mix(surfaceCol, vec3(0.68, 0.36, 0.15), 0.55 * isLand);
+          vec3 frozenCol = mix(surfaceCol, vec3(0.68, 0.82, 0.96), 0.72);
+          float daySide = smoothstep(-0.12, 0.25, NdotL);
+          vec3 shiftedCol = mix(frozenCol, scorchedCol, daySide);
+          surfaceCol = mix(surfaceCol, shiftedCol, uClimateShift);
+
+          float diff = smoothstep(-0.08, 0.95, NdotL);
+          float sunsetBand = exp(-pow((NdotL - 0.02) * 7.5, 2.0));
+          vec3 sunsetTint = vec3(0.96, 0.42, 0.14) * sunsetBand * 0.45;
+
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), 42.0) * (1.0 - isLand) * smoothstep(0.0, 0.2, NdotL);
+
+          float nightMask = smoothstep(0.06, -0.22, NdotL);
+          float cityNoise = snoise(p * 24.0) * snoise(p * 48.0 + vec3(2.1));
+          float cities = smoothstep(0.32, 0.58, cityNoise) * isLand * (1.0 - polarIce) * nightMask * (1.0 - uClimateShift * 0.75);
+          vec3 cityGlow = vec3(1.0, 0.72, 0.32) * cities * 1.45;
+
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.2);
+          vec3 atmoHaze = vec3(0.22, 0.62, 0.98) * fresnel * (0.25 + 0.75 * smoothstep(-0.2, 0.4, NdotL));
+          vec3 freezeTint = vec3(0.35, 0.85, 1.0) * uFreezePulse * fresnel * 1.4;
+
+          vec3 finalCol = surfaceCol * (0.045 + diff * 1.18) + sunsetTint + vec3(0.85, 0.92, 1.0) * spec * 0.75 + cityGlow + atmoHaze + freezeTint;
+          gl_FragColor = vec4(finalCol, 1.0);
+        }
+      `
+    });
+
+    const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(2.5, 96, 96), earthMat);
+    earthGroup.add(earthMesh);
+
+    const cloudUniforms = {
+      uSunDir: earthUniforms.uSunDir,
+      uTime: { value: 0 },
+      uStorminess: { value: 0 }
+    };
+    const cloudMat = new THREE.ShaderMaterial({
+      uniforms: cloudUniforms,
+      transparent: true,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vNormalWorld;
+        varying vec3 vLocalPos;
+        void main() {
+          vLocalPos = normalize(position);
+          vNormalWorld = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform float uTime;
+        uniform float uStorminess;
+        varying vec3 vNormalWorld;
+        varying vec3 vLocalPos;
+        ${NOISE_GLSL}
+
+        void main() {
+          vec3 p = vLocalPos;
+          vec3 q = vec3(
+            fbm(p * 2.4 + vec3(uTime * 0.04, 0.0, 0.0)),
+            fbm(p * 2.4 + vec3(4.1, uTime * 0.03, 1.7)),
+            fbm(p * 2.4 + vec3(-2.3, 1.2, uTime * 0.04))
+          );
+          float c = fbm(p * 3.1 + q * (0.65 + uStorminess * 0.55));
+          float alpha = smoothstep(0.08 - uStorminess * 0.08, 0.56, c) * 0.78;
+          if (alpha < 0.01) discard;
+
+          float NdotL = dot(normalize(vNormalWorld), normalize(uSunDir));
+          float lit = smoothstep(-0.15, 0.75, NdotL);
+          vec3 cloudCol = mix(vec3(0.06, 0.1, 0.18), vec3(0.95, 0.97, 1.0), lit);
+          gl_FragColor = vec4(cloudCol, alpha);
+        }
+      `
+    });
+    const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(2.545, 72, 72), cloudMat);
+    earthGroup.add(cloudMesh);
+
+    // BackSide Rayleigh Atmospheric Limb Glow (smooth zero-edge falloff)
+    const atmoMat = new THREE.ShaderMaterial({
+      uniforms: { uSunDir: earthUniforms.uSunDir },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vNormalWorld;
+        varying vec3 vPosWorld;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vPosWorld = worldPos.xyz;
+          vNormalWorld = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        varying vec3 vNormalWorld;
+        varying vec3 vPosWorld;
+        void main() {
+          vec3 N = normalize(vNormalWorld);
+          vec3 V = normalize(cameraPosition - vPosWorld);
+          float rim = pow(clamp(-dot(N, V), 0.0, 1.0), 2.4) * 4.2;
+          float sunSide = smoothstep(-0.35, 0.55, dot(N, normalize(uSunDir)));
+          vec3 col = mix(vec3(0.12, 0.42, 0.92), vec3(0.45, 0.82, 1.0), sunSide);
+          float intensity = clamp(rim, 0.0, 1.0);
+          gl_FragColor = vec4(col * intensity * (0.25 + 1.05 * sunSide), intensity);
+        }
+      `
+    });
+    const atmoMesh = new THREE.Mesh(new THREE.SphereGeometry(2.74, 64, 64), atmoMat);
+    earthGroup.add(atmoMesh);
+
+    const shockwaveMat = new THREE.ShaderMaterial({
+      uniforms: { uProgress: { value: 0 }, uOpacity: { value: 0 } },
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uProgress;
+        uniform float uOpacity;
+        varying vec2 vUv;
+        void main() {
+          float d = length(vUv - 0.5) * 2.0;
+          float ring = exp(-pow((d - uProgress) * 16.0, 2.0));
+          vec3 col = mix(vec3(0.22, 0.74, 0.97), vec3(1.0), ring * 0.6);
+          gl_FragColor = vec4(col, ring * uOpacity);
+        }
+      `
+    });
+    const shockwaveMesh = new THREE.Mesh(new THREE.PlaneGeometry(11, 11), shockwaveMat);
+    shockwaveMesh.position.set(0, 0, 2.8);
+    spaceGroup.add(shockwaveMesh);
+
+    // =========================================================================
+    // 3. 3D CITY + ARTICULATED HUMAN CHARACTER + INERTIA VFX (SCENES 1b & 2)
+    // =========================================================================
+    const cityGroup = new THREE.Group();
+    cityGroup.visible = false;
+    scene.add(cityGroup);
+
+    const citySun = new THREE.DirectionalLight('#ffe4ba', 2.8);
+    citySun.position.set(18, 28, 16);
+    citySun.castShadow = true;
+    citySun.shadow.mapSize.set(1024, 1024);
+    citySun.shadow.camera.near = 2;
+    citySun.shadow.camera.far = 90;
+    citySun.shadow.camera.left = -28;
+    citySun.shadow.camera.right = 28;
+    citySun.shadow.camera.top = 28;
+    citySun.shadow.camera.bottom = -28;
+    cityGroup.add(citySun);
+
+    const cityHemi = new THREE.HemisphereLight('#7dd3fc', '#1e293b', 0.95);
+    cityGroup.add(cityHemi);
+
+    function createFacadeTexture(seed, baseHex, litHex) {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, 256, 512);
+      const rng = mulberry32(seed);
+      for (let y = 12; y < 500; y += 22) {
+        for (let x = 10; x < 246; x += 20) {
+          const r = rng();
+          ctx.fillStyle = r > 0.72 ? litHex : (r > 0.3 ? '#1e293b' : '#0f172a');
+          ctx.fillRect(x, y, 13, 14);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const roadMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(180, 18),
+      new THREE.MeshStandardMaterial({ color: '#202a34', roughness: 0.38, metalness: 0.18 })
+    );
+    roadMesh.rotation.x = -Math.PI / 2;
+    roadMesh.receiveShadow = true;
+    cityGroup.add(roadMesh);
+
+    const sidewalkMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.85 });
+    for (const side of [-1, 1]) {
+      const sw = new THREE.Mesh(new THREE.BoxGeometry(180, 0.22, 4.2), sidewalkMat);
+      sw.position.set(0, 0.14, side * 11.2);
+      sw.receiveShadow = true;
+      cityGroup.add(sw);
+    }
+
+    const dashGeo = new THREE.PlaneGeometry(2.6, 0.22);
+    const dashMat = new THREE.MeshBasicMaterial({ color: '#f59e0b' });
+    const dashInst = new THREE.InstancedMesh(dashGeo, dashMat, 30);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 30; i++) {
+      dummy.position.set(-60 + i * 5.2, 0.02, 0);
+      dummy.rotation.set(-Math.PI / 2, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      dashInst.setMatrixAt(i, dummy.matrix);
+    }
+    dashInst.instanceMatrix.needsUpdate = true;
+    cityGroup.add(dashInst);
+
+    {
+      // Sculpted glass towers: rounded, tapered silhouettes instead of box blocks.
+      const rng = mulberry32(9012);
+      const glassMats = [
+        new THREE.MeshPhysicalMaterial({ color: '#29445b', metalness: 0.48, roughness: 0.22, clearcoat: 0.8 }),
+        new THREE.MeshPhysicalMaterial({ color: '#536b7b', metalness: 0.42, roughness: 0.28, clearcoat: 0.65 }),
+        new THREE.MeshPhysicalMaterial({ color: '#26384d', metalness: 0.55, roughness: 0.2, clearcoat: 0.9 })
+      ];
+      const trimMat = new THREE.MeshStandardMaterial({ color: '#9bb8c7', metalness: 0.72, roughness: 0.3 });
+      for (let i = 0; i < 26; i++) {
+        const x = -58 + i * 4.65 + (rng() - 0.5) * 1.0;
+        for (const side of [-1, 1]) {
+          const h = 12 + rng() * 25;
+          const radius = 2.0 + rng() * 1.5;
+          const tower = new THREE.Group();
+          tower.position.set(x, 0, side * (14.8 + rng() * 2.0));
+          const profile = new THREE.CylinderGeometry(radius * 0.72, radius, h, 12, 5, false);
+          const shell = new THREE.Mesh(profile, glassMats[Math.floor(rng() * glassMats.length)]);
+          shell.position.y = h * 0.5;
+          shell.castShadow = shell.receiveShadow = true;
+          tower.add(shell);
+          const crown = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.72, 16, 8), trimMat);
+          crown.scale.set(1, 0.28, 1); crown.position.y = h + 0.02; tower.add(crown);
+          for (let band = 1; band < 5; band++) {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * (1.0 - band * 0.035), 0.045, 5, 20), trimMat);
+            ring.rotation.x = Math.PI / 2; ring.position.y = h * band / 5; tower.add(ring);
+          }
+          cityGroup.add(tower);
+        }
+      }
+      // Curved planted medians and roadside trees add scale and depth.
+      const planterMat = new THREE.MeshStandardMaterial({ color: '#263b39', roughness: 0.95 });
+      const trunkMat = new THREE.MeshStandardMaterial({ color: '#594b40', roughness: 0.9 });
+      const leafMat = new THREE.MeshStandardMaterial({ color: '#315b50', roughness: 0.88 });
+      for (let i = 0; i < 18; i++) {
+        const x = -43 + i * 5.0;
+        for (const side of [-1, 1]) {
+          const z = side * 12.2;
+          const planter = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.05, 0.38, 16), planterMat);
+          planter.position.set(x, 0.19, z); cityGroup.add(planter);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.1, 8), trunkMat);
+          trunk.position.set(x, 1.35, z); cityGroup.add(trunk);
+          const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1.0 + rng() * 0.3, 2), leafMat);
+          crown.scale.set(0.9, 1.2, 0.9); crown.position.set(x, 2.75, z); crown.castShadow = true; cityGroup.add(crown);
+        }
+      }
+    }
+
+    const lampPosts = [];
+    {
+      const poleMat = new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.7, roughness: 0.35 });
+      const bulbMat = new THREE.MeshBasicMaterial({ color: '#fef08a' });
+      for (let i = 0; i < 10; i++) {
+        for (const side of [-1, 1]) {
+          const g = new THREE.Group();
+          g.position.set(-36 + i * 10, 0.28, side * 7.4);
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 5.2, 8), poleMat);
+          pole.position.y = 2.6;
+          pole.castShadow = true;
+          const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 1.3), poleMat);
+          arm.position.set(0, 5.15, -side * 0.6);
+          const bulb = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.12, 0.55), bulbMat);
+          bulb.position.set(0, 5.06, -side * 1.15);
+          g.add(pole, arm, bulb);
+          cityGroup.add(g);
+          lampPosts.push(g);
+        }
+      }
+    }
+
+    const vehicles = [];
+    function createCar(colorHex) {
+      const car = new THREE.Group();
+      const bodyMat = new THREE.MeshPhysicalMaterial({ color: colorHex, roughness: 0.2, metalness: 0.62, clearcoat: 1.0 });
+      const glassMat = new THREE.MeshPhysicalMaterial({ color: '#142536', roughness: 0.12, metalness: 0.35, clearcoat: 1.0 });
+      const rubberMat = new THREE.MeshStandardMaterial({ color: '#080d13', roughness: 0.86 });
+      const rimMat = new THREE.MeshStandardMaterial({ color: '#9aa8b5', metalness: 0.88, roughness: 0.22 });
+      const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.72, 2.35, 6, 16), bodyMat);
+      body.rotation.z = Math.PI / 2; body.scale.set(1.0, 0.62, 1.0); body.position.y = 0.68; body.castShadow = true;
+      const cabin = new THREE.Mesh(new THREE.CapsuleGeometry(0.58, 1.05, 5, 14), glassMat);
+      cabin.rotation.z = Math.PI / 2; cabin.scale.set(0.82, 0.75, 0.92); cabin.position.set(-0.12, 1.23, 0); cabin.castShadow = true;
+      const front = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshBasicMaterial({ color: '#fff4cf' }));
+      const rear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), new THREE.MeshBasicMaterial({ color: '#ff334f' }));
+      for (const z of [-0.53, 0.53]) { const f=front.clone(); f.position.set(2.05,0.7,z); car.add(f); const r=rear.clone(); r.position.set(-2.05,0.7,z); car.add(r); }
+      car.add(body, cabin);
+      const wheelGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.22, 20); wheelGeo.rotateX(Math.PI / 2);
+      for (const wx of [-1.25, 1.25]) for (const wz of [-0.88, 0.88]) {
+        const wheel = new THREE.Mesh(wheelGeo, rubberMat); wheel.position.set(wx,0.4,wz); car.add(wheel);
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.23,16),rimMat); rim.rotation.x=Math.PI/2; rim.position.copy(wheel.position); car.add(rim);
+      }
+      return car;
+    }
+
+    const carSpecs = [
+      { x: -10, z: -2.4, col: '#e11d48', speed: 15.5, yawRate: 0.22 },
+      { x: -2, z: 2.3, col: '#0284c7', speed: 18.2, yawRate: -0.18 },
+      { x: 7, z: -2.6, col: '#e2e8f0', speed: 16.8, yawRate: 0.14 },
+      { x: -18, z: 2.1, col: '#f59e0b', speed: 19.4, yawRate: -0.25 }
+    ];
+    for (const s of carSpecs) {
+      const car = createCar(s.col);
+      car.position.set(s.x, 0, s.z);
+      cityGroup.add(car);
+      vehicles.push({ mesh: car, baseX: s.x, baseZ: s.z, speed: s.speed, yawRate: s.yawRate });
+    }
+
+    function createArticulatedHuman() {
+      const root = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: '#d6a484', roughness: 0.62 });
+      const coatMat = new THREE.MeshStandardMaterial({ color: '#1e3a5f', roughness: 0.72 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.8 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.6 });
+      const scarfMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', roughness: 0.75 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: '#1c1917', roughness: 0.85 });
+
       const pelvis = new THREE.Group();
-      stickmanStretch.add(pelvis);
+      pelvis.position.set(0, 0.94, 0);
+      root.add(pelvis);
 
-      const pelvisSphere = makeJoint(0.115);
-      pelvis.add(pelvisSphere);
+      const hipMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.12, 8, 14), pantsMat);
+      hipMesh.rotation.z = Math.PI / 2;
+      hipMesh.scale.set(0.85, 1.0, 0.78);
+      hipMesh.castShadow = true;
+      pelvis.add(hipMesh);
 
-      const torsoPivot = new THREE.Group();
-      pelvis.add(torsoPivot);
+      const spine = new THREE.Group();
+      spine.position.set(0, 0.1, 0);
+      pelvis.add(spine);
 
-      const torsoMesh = makeLimb(0.115, 0.50, bodyMat);
-      torsoMesh.position.y = 0.34;
-      torsoPivot.add(torsoMesh);
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 0.34, 10, 16), coatMat);
+      torso.position.y = 0.28;
+      torso.scale.set(1.08, 1.0, 0.72);
+      torso.castShadow = true;
+      spine.add(torso);
 
-      // Subtle glowing chest core for clear readability in dark space
-      const chestCore = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 10, 24), coreBeaconMat);
-      chestCore.position.set(0, 0.45, 0.11);
-      torsoPivot.add(chestCore);
+      const scarfPivot = new THREE.Group();
+      scarfPivot.position.set(0, 0.52, 0);
+      spine.add(scarfPivot);
+      const scarfCollar = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.04, 8, 16), scarfMat);
+      scarfCollar.rotation.x = Math.PI / 2;
+      const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.06, 0.14), scarfMat);
+      scarfTail.position.set(0.32, -0.02, 0.04);
+      scarfPivot.add(scarfCollar, scarfTail);
 
-      // Neck & Head
       const headPivot = new THREE.Group();
-      headPivot.position.y = 0.68;
-      torsoPivot.add(headPivot);
+      headPivot.position.set(0, 0.56, 0);
+      spine.add(headPivot);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.12, 10), skinMat);
+      neck.position.y = 0.04;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 16), skinMat);
+      head.position.y = 0.18;
+      head.scale.set(0.92, 1.06, 0.96);
+      head.castShadow = true;
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.132, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+      hair.position.set(-0.01, 0.19, 0);
+      headPivot.add(neck, head, hair);
 
-      const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.215, 24, 24), bodyMat);
-      headMesh.position.y = 0.16;
-      headMesh.castShadow = true;
-      headPivot.add(headMesh);
-
-      // Curved futuristic visor on front of head (facing -Z toward black hole when turned, or +Z)
-      const visorMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.222, 20, 16, -Math.PI * 0.28, Math.PI * 0.56, Math.PI * 0.36, Math.PI * 0.26),
-        visorMat
-      );
-      visorMesh.position.y = 0.16;
-      visorMesh.rotation.y = Math.PI * 0.5;
-      headPivot.add(visorMesh);
-
-      // Helper to build articulated arm
-      function createArm(side) {
+      function makeArm(side) {
         const shoulder = new THREE.Group();
-        shoulder.position.set(side * 0.18, 0.57, 0);
-        torsoPivot.add(shoulder);
-        shoulder.add(makeJoint(0.072));
-
-        const upperArm = makeLimb(0.058, 0.28, bodyMat);
-        upperArm.position.y = -0.18;
-        shoulder.add(upperArm);
+        shoulder.position.set(0, 0.48, side * 0.23);
+        spine.add(shoulder);
+        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.24, 6, 12), coatMat);
+        upper.position.y = -0.15;
+        upper.castShadow = true;
+        shoulder.add(upper);
 
         const elbow = new THREE.Group();
-        elbow.position.y = -0.35;
+        elbow.position.y = -0.3;
         shoulder.add(elbow);
-        elbow.add(makeJoint(0.058));
-
-        const forearm = makeLimb(0.050, 0.26, bodyMat);
-        forearm.position.y = -0.16;
-        elbow.add(forearm);
-
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.064, 12, 12), bodyMat);
-        hand.position.y = -0.33;
-        elbow.add(hand);
-
+        const lower = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.22, 6, 12), coatMat);
+        lower.position.y = -0.13;
+        lower.castShadow = true;
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 10), skinMat);
+        hand.position.y = -0.27;
+        elbow.add(lower, hand);
         return { shoulder, elbow };
       }
 
-      // Helper to build articulated leg
-      function createLeg(side) {
+      function makeLeg(side) {
         const hip = new THREE.Group();
-        hip.position.set(side * 0.105, -0.02, 0);
+        hip.position.set(0, -0.02, side * 0.11);
         pelvis.add(hip);
-        hip.add(makeJoint(0.076));
-
-        const thigh = makeLimb(0.064, 0.34, bodyMat);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.34, 8, 12), pantsMat);
         thigh.position.y = -0.21;
+        thigh.castShadow = true;
         hip.add(thigh);
 
         const knee = new THREE.Group();
-        knee.position.y = -0.41;
+        knee.position.y = -0.43;
         hip.add(knee);
-        knee.add(makeJoint(0.062));
-
-        const shin = makeLimb(0.054, 0.34, bodyMat);
-        shin.position.y = -0.20;
-        knee.add(shin);
-
-        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), jointMat);
-        foot.scale.set(0.95, 0.65, 1.45);
-        foot.position.set(0, -0.40, 0.04);
-        knee.add(foot);
-
+        const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.056, 0.34, 8, 12), pantsMat);
+        shin.position.y = -0.21;
+        shin.castShadow = true;
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.11), shoeMat);
+        foot.position.set(0.06, -0.42, 0);
+        knee.add(shin, foot);
         return { hip, knee };
       }
 
-      const leftArm = createArm(-1);
-      const rightArm = createArm(1);
-      const leftLeg = createLeg(-1);
-      const rightLeg = createLeg(1);
+      const leftArm = makeArm(-1);
+      const rightArm = makeArm(1);
+      const leftLeg = makeLeg(-1);
+      const rightLeg = makeLeg(1);
 
-      // Tidal energy particles peeling off stickman during spaghettification
-      const TIDAL_COUNT = 120;
-      const tidalBase = [];
-      const tidalPos = new Float32Array(TIDAL_COUNT * 3);
-      for (let i = 0; i < TIDAL_COUNT; i++) {
-        tidalBase.push({
-          angle: rand() * Math.PI * 2.0,
-          rad: lerp(0.08, 0.42, rand()),
-          speed: lerp(0.6, 1.8, rand()),
-          offset: rand()
+      return { root, pelvis, spine, headPivot, scarfPivot, leftArm, rightArm, leftLeg, rightLeg };
+    }
+
+    const human = createArticulatedHuman();
+    human.root.position.set(-1.2, 0.28, 8.1);
+    human.root.rotation.y = Math.PI * 0.12;
+    cityGroup.add(human.root);
+
+    const vectorGroup = new THREE.Group();
+    cityGroup.add(vectorGroup);
+    const arrowMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.85 });
+    const arrows = [];
+    for (let i = 0; i < 14; i++) {
+      const a = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 8), arrowMat);
+      shaft.rotation.z = -Math.PI / 2;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.55, 10), arrowMat);
+      tip.rotation.z = -Math.PI / 2;
+      tip.position.x = 1.85;
+      a.add(shaft, tip);
+      const rng = mulberry32(300 + i * 17);
+      const basePos = new THREE.Vector3(-24 + rng() * 44, 1.8 + rng() * 7.5, -5 + rng() * 11);
+      a.position.copy(basePos);
+      vectorGroup.add(a);
+      arrows.push({ mesh: a, baseX: basePos.x, y: basePos.y, z: basePos.z, speed: 12 + rng() * 10 });
+    }
+
+    const debrisCount = 320;
+    const debrisSeeds = [];
+    const debrisGeo = new THREE.IcosahedronGeometry(0.16, 0);
+    const debrisMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.6 });
+    const debrisInst = new THREE.InstancedMesh(debrisGeo, debrisMat, debrisCount);
+    {
+      const rng = mulberry32(7711);
+      for (let i = 0; i < debrisCount; i++) {
+        debrisSeeds.push({
+          x: -35 + rng() * 70,
+          y: 0.4 + rng() * 12,
+          z: -10 + rng() * 20,
+          speed: 14 + rng() * 18,
+          rotSpeed: 2 + rng() * 6,
+          scale: 0.4 + rng() * 1.4
         });
       }
-      const tidalGeom = new THREE.BufferGeometry();
-      tidalGeom.setAttribute('position', new THREE.BufferAttribute(tidalPos, 3));
-      const tidalMat = new THREE.PointsMaterial({
-        size: 0.16,
-        map: emberTex,
-        color: 0xffaa44,
-        transparent: true,
-        opacity: 0.0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
+    }
+    cityGroup.add(debrisInst);
+
+    // =========================================================================
+    // 4. OCEAN SURGE & COASTAL ENVIRONMENT (SCENE 3)
+    // =========================================================================
+    const oceanGroup = new THREE.Group();
+    oceanGroup.visible = false;
+    scene.add(oceanGroup);
+
+    const oceanSun = new THREE.DirectionalLight('#ffd199', 3.0);
+    oceanSun.position.set(-25, 16, -30);
+    oceanGroup.add(oceanSun);
+
+    const oceanHemi = new THREE.HemisphereLight('#93c5fd', '#0c4a6e', 1.15);
+    oceanGroup.add(oceanHemi);
+
+    const skyMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        void main() {
+          float h = clamp(vDir.y, 0.0, 1.0);
+          vec3 horizon = vec3(0.76, 0.62, 0.48);
+          vec3 midSky = vec3(0.16, 0.34, 0.56);
+          vec3 zenith = vec3(0.04, 0.09, 0.20);
+          vec3 col = mix(horizon, midSky, smoothstep(0.0, 0.28, h));
+          col = mix(col, zenith, smoothstep(0.28, 0.85, h));
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+    oceanGroup.add(new THREE.Mesh(new THREE.SphereGeometry(220, 32, 24), skyMat));
+
+    const oceanUniforms = {
+      uTime: { value: 0 },
+      uSurgeX: { value: -28.0 },
+      uSunDir: { value: new THREE.Vector3(-0.55, 0.35, -0.75).normalize() }
+    };
+
+    const oceanMat = new THREE.ShaderMaterial({
+      uniforms: oceanUniforms,
+      vertexShader: `
+        uniform float uTime;
+        uniform float uSurgeX;
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying float vFoam;
+        varying float vCrest;
+
+        vec3 gerstner(vec2 pos, vec2 dir, float steepness, float wavelength, float t, inout vec3 tangent, inout vec3 binormal) {
+          float k = 6.2831853 / wavelength;
+          float c = sqrt(9.8 / k);
+          vec2 d = normalize(dir);
+          float f = k * (dot(d, pos) - c * t);
+          float a = steepness / k;
+
+          tangent += vec3(-d.x * d.x * steepness * sin(f), d.x * steepness * cos(f), -d.x * d.y * steepness * sin(f));
+          binormal += vec3(-d.x * d.y * steepness * sin(f), d.y * steepness * cos(f), -d.y * d.y * steepness * sin(f));
+          return vec3(d.x * a * cos(f), a * sin(f), d.y * a * cos(f));
+        }
+
+        void main() {
+          vec3 p = position;
+          vec3 tangent = vec3(1.0, 0.0, 0.0);
+          vec3 binormal = vec3(0.0, 0.0, 1.0);
+
+          vec3 disp = vec3(0.0);
+          disp += gerstner(p.xz, vec2(1.0, 0.18), 0.28, 22.0, uTime * 1.4, tangent, binormal);
+          disp += gerstner(p.xz, vec2(0.85, -0.45), 0.22, 13.0, uTime * 1.6, tangent, binormal);
+          disp += gerstner(p.xz, vec2(0.92, 0.35), 0.18, 6.8, uTime * 1.9, tangent, binormal);
+          disp += gerstner(p.xz, vec2(0.6, -0.8), 0.12, 3.4, uTime * 2.2, tangent, binormal);
+
+          float distFront = p.x - uSurgeX;
+          float surgeWall = 6.8 * exp(-pow(distFront / 10.5, 2.0));
+          float trailingMass = 3.2 * (1.0 - smoothstep(-2.0, 10.0, distFront));
+          float slope = (-2.0 * distFront / (10.5 * 10.5)) * surgeWall;
+
+          p += disp;
+          p.y += surgeWall + trailingMass;
+
+          vec3 n = normalize(cross(binormal, tangent));
+          n = normalize(n + vec3(-slope * 0.45, 0.0, 0.0));
+
+          vNormal = normalize(mat3(modelMatrix) * n);
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vWorldPos = wp.xyz;
+          vCrest = clamp((p.y - 1.5) / 8.5, 0.0, 1.0);
+          vFoam = smoothstep(0.45, 0.92, vCrest) + smoothstep(0.75, 1.35, disp.y);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform float uTime;
+        varying vec3 vWorldPos;
+        varying vec3 vNormal;
+        varying float vFoam;
+        varying float vCrest;
+        ${NOISE_GLSL}
+
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          vec3 L = normalize(uSunDir);
+
+          float micro = snoise(vec3(vWorldPos.xz * 0.42, uTime * 0.8));
+          N = normalize(N + vec3(micro * 0.08, 0.0, micro * 0.08));
+
+          float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
+          vec3 deepCol = vec3(0.015, 0.12, 0.24);
+          vec3 sssCol = vec3(0.04, 0.48, 0.56);
+          vec3 skyRefl = vec3(0.55, 0.68, 0.78);
+
+          vec3 waterCol = mix(deepCol, sssCol, vCrest * 0.75);
+          waterCol = mix(waterCol, skyRefl, fresnel * 0.72);
+
+          vec3 H = normalize(L + V);
+          float spec = pow(max(dot(N, H), 0.0), 120.0);
+          waterCol += vec3(1.0, 0.86, 0.66) * spec * 1.4;
+
+          float foamNoise = fbm(vec3(vWorldPos.xz * 0.32, uTime * 0.35));
+          float foamMask = clamp(vFoam * (0.65 + foamNoise * 0.75), 0.0, 1.0);
+          vec3 foamCol = vec3(0.92, 0.96, 1.0) * (0.65 + 0.35 * max(dot(N, L), 0.0));
+          vec3 col = mix(waterCol, foamCol, smoothstep(0.32, 0.78, foamMask));
+
+          float dist = length(cameraPosition - vWorldPos);
+          float fogFactor = 1.0 - exp(-pow(dist * 0.0085, 2.0));
+          col = mix(col, vec3(0.62, 0.58, 0.54), clamp(fogFactor, 0.0, 0.82));
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    });
+
+    const oceanGeo = new THREE.PlaneGeometry(160, 120, 240, 180);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    oceanGroup.add(oceanMesh);
+
+    {
+      // Irregular coastal shelf with smooth headlands; avoids the rectangular seawall look.
+      const landMat = new THREE.MeshStandardMaterial({ color: '#394a49', roughness: 0.96 });
+      const grassMat = new THREE.MeshStandardMaterial({ color: '#53675a', roughness: 1.0 });
+      const rockMat = new THREE.MeshStandardMaterial({ color: '#5d6665', roughness: 0.95 });
+      const shoreShape = new THREE.Shape();
+      shoreShape.moveTo(24, -58); shoreShape.bezierCurveTo(36,-42,30,-26,43,-12);
+      shoreShape.bezierCurveTo(53,2,36,17,47,31); shoreShape.bezierCurveTo(56,43,43,54,34,60);
+      shoreShape.lineTo(100,60); shoreShape.lineTo(100,-60); shoreShape.closePath();
+      const landGeo = new THREE.ShapeGeometry(shoreShape, 48);
+      const land = new THREE.Mesh(landGeo, landMat); land.rotation.x=-Math.PI/2; land.position.y=0.35; oceanGroup.add(land);
+      for (let i=0;i<22;i++) {
+        const z=-52+i*4.8;
+        const hill=new THREE.Mesh(new THREE.SphereGeometry(1,18,12), i%3===0?rockMat:grassMat);
+        hill.scale.set(5.0+(i%4)*0.7, 2.0+(i%5)*0.55, 4.2);
+        hill.position.set(39+Math.sin(i*0.7)*5, 1.4, z); hill.castShadow=true; oceanGroup.add(hill);
+      }
+      // Distant skyline uses rounded, tapered towers and domed roofs.
+      const skylineMats=[new THREE.MeshStandardMaterial({color:'#53636a',roughness:0.52,metalness:0.28}),new THREE.MeshStandardMaterial({color:'#75858b',roughness:0.4,metalness:0.35})];
+      const rng=mulberry32(6055);
+      for(let i=0;i<24;i++){
+        const h=5+rng()*15, r=1.0+rng()*1.0;
+        const tower=new THREE.Mesh(new THREE.CylinderGeometry(r*0.72,r,h,12,4),skylineMats[i%2]);
+        tower.position.set(48+rng()*28, h/2+1.0, -48+rng()*96); tower.castShadow=true; oceanGroup.add(tower);
+        const roof=new THREE.Mesh(new THREE.SphereGeometry(r*0.72,14,8),skylineMats[i%2]);
+        roof.scale.y=0.42; roof.position.set(tower.position.x,h+1.0,tower.position.z); oceanGroup.add(roof);
+      }
+    }
+
+    const sprayCount = 450;
+    const sprayPos = new Float32Array(sprayCount * 3);
+    const sprayMeta = [];
+    {
+      const rng = mulberry32(8842);
+      for (let i = 0; i < sprayCount; i++) {
+        sprayMeta.push({
+          dx: (rng() - 0.5) * 10,
+          y0: 5.5 + rng() * 5.0,
+          z: (rng() - 0.5) * 65,
+          phase: rng() * Math.PI * 2,
+          lift: 1.5 + rng() * 3.5
+        });
+      }
+    }
+    const sprayGeo = new THREE.BufferGeometry();
+    sprayGeo.setAttribute('position', new THREE.BufferAttribute(sprayPos, 3));
+    const sprayMat = new THREE.PointsMaterial({
+      color: '#e0f2fe',
+      size: 1.15,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false
+    });
+    const sprayPoints = new THREE.Points(sprayGeo, sprayMat);
+    oceanGroup.add(sprayPoints);
+
+    // =========================================================================
+    // 5. FULLY DETERMINISTIC GSAP MASTER TIMELINE (Random-access safe)
+    // =========================================================================
+    const state = {
+      camX: 0, camY: 0.4, camZ: 9.6,
+      lookX: 0, lookY: 0, lookZ: 0,
+      camRoll: 0,
+      camFov: 42,
+      earthRotY: 0,
+      sunAngle: 0.58,
+      climateShift: 0,
+      storminess: 0,
+      freezePulse: 0,
+      shockProgress: 0,
+      shockOpacity: 0,
+      surgeX: -26,
+      flashOpacity: 0,
+      hookOpacity: 0,
+      hookScale: 1.18,
+      inertiaHudOpacity: 0,
+      climateHudOpacity: 0,
+      outroOpacity: 0,
+      outroY: 26,
+      brandBugOpacity: 0.78
+    };
+
+    const masterTL = gsap.timeline({ paused: true });
+
+    // Anchor initial state explicitly at t = 0 for random-access scrubbing
+    masterTL.set(state, { ...state }, 0.0);
+
+    // --- SCENE 1A: EARTH ORBITAL PUSH-IN & SUDDEN FREEZE (0.0s - 3.5s) ---
+    masterTL.fromTo(
+      state,
+      { camX: 0, camY: 0.4, camZ: 9.6, lookX: 0, lookY: 0, lookZ: 0, camRoll: 0, camFov: 42, earthRotY: 0, sunAngle: 0.58, climateShift: 0, storminess: 0 },
+      { camX: 0.25, camY: 0.15, camZ: 4.9, earthRotY: 1.35, duration: 2.8, ease: 'power2.in', immediateRender: false },
+      0.0
+    );
+
+    masterTL.fromTo(
+      state,
+      { freezePulse: 0, shockProgress: 0, shockOpacity: 0, flashOpacity: 0, hookOpacity: 0, hookScale: 1.18 },
+      { freezePulse: 1.0, shockProgress: 0.88, shockOpacity: 0.95, flashOpacity: 0.55, hookOpacity: 1.0, hookScale: 1.0, duration: 0.22, ease: 'power3.out', immediateRender: false },
+      2.8
+    );
+    masterTL.to(state, {
+      freezePulse: 0.0, shockOpacity: 0.0, flashOpacity: 0.0,
+      duration: 0.42, ease: 'power2.out'
+    }, 3.02);
+
+    // Cut flash Space -> City at 3.5s
+    masterTL.to(state, { flashOpacity: 0.85, duration: 0.06 }, 3.44);
+    masterTL.to(state, { flashOpacity: 0.0, duration: 0.25 }, 3.50);
+
+    // --- SCENE 1B & SCENE 2: 3D CITY & INERTIA (3.5s - 11.0s) ---
+    masterTL.fromTo(
+      state,
+      { camX: -12.0, camY: 2.6, camZ: 5.2, lookX: 2.0, lookY: 1.8, lookZ: 4.5, camFov: 48, camRoll: -0.04 },
+      { camX: 6.5, camY: 2.1, camZ: 4.1, lookX: 11.0, lookY: 1.7, lookZ: 5.2, camFov: 48, camRoll: 0.05, duration: 7.5, ease: 'sine.inOut', immediateRender: false },
+      3.5
+    );
+
+    masterTL.to(state, { hookOpacity: 0.0, duration: 0.35, ease: 'power2.in' }, 4.65);
+    masterTL.to(state, { inertiaHudOpacity: 1.0, duration: 0.45, ease: 'power2.out' }, 5.2);
+    masterTL.to(state, { inertiaHudOpacity: 0.0, duration: 0.4, ease: 'power2.in' }, 10.4);
+
+    // Cut flash City -> Ocean at 11.0s
+    masterTL.to(state, { flashOpacity: 0.78, duration: 0.1 }, 10.9);
+    masterTL.to(state, { flashOpacity: 0.0, duration: 0.3 }, 11.0);
+
+    // --- SCENE 3: THE OCEANS SURGE (11.0s - 17.0s) ---
+    masterTL.fromTo(
+      state,
+      { camX: -8.0, camY: 16.5, camZ: 34.0, lookX: -6.0, lookY: 4.5, lookZ: 0.0, camFov: 46, camRoll: -0.03, surgeX: -26.0 },
+      { camX: 19.0, camY: 13.0, camZ: 24.0, lookX: 22.0, lookY: 4.0, lookZ: -2.0, camFov: 46, camRoll: 0.03, surgeX: 20.0, duration: 6.0, ease: 'power1.inOut', immediateRender: false },
+      11.0
+    );
+
+    // Cut flash Ocean -> Orbit at 17.0s
+    masterTL.to(state, { flashOpacity: 0.75, duration: 0.12 }, 16.88);
+    masterTL.to(state, { flashOpacity: 0.0, duration: 0.32 }, 17.0);
+
+    // --- SCENE 4: A CHANGED WORLD (17.0s - 24.0s) ---
+    masterTL.fromTo(
+      state,
+      { camX: -1.8, camY: 1.4, camZ: 7.4, lookX: 0, lookY: -0.1, lookZ: 0, camFov: 42, camRoll: 0, sunAngle: 0.4, climateShift: 0, storminess: 0 },
+      { camX: 2.0, camY: 0.6, camZ: 6.9, lookX: 0, lookY: -0.1, lookZ: 0, camFov: 42, camRoll: 0, sunAngle: 3.15, climateShift: 1.0, storminess: 0.85, duration: 7.0, ease: 'sine.inOut', immediateRender: false },
+      17.0
+    );
+
+    masterTL.to(state, { climateHudOpacity: 1.0, duration: 0.5, ease: 'power2.out' }, 17.8);
+    masterTL.to(state, { climateHudOpacity: 0.0, duration: 0.5, ease: 'power2.in' }, 23.3);
+
+    // --- SCENE 5: FINAL REVEAL & QUANTIX IDENTITY (24.0s - 30.0s) ---
+    masterTL.to(state, {
+      camX: 0.0, camY: 1.65, camZ: 10.6,
+      lookX: 0.0, lookY: 1.15, lookZ: 0.0,
+      sunAngle: 4.35,
+      brandBugOpacity: 0.0,
+      duration: 6.0,
+      ease: 'power2.inOut'
+    }, 24.0);
+
+    masterTL.to(state, {
+      outroOpacity: 1.0,
+      outroY: 0,
+      duration: 1.2,
+      ease: 'power3.out'
+    }, 26.4);
+
+    // =========================================================================
+    // 6. NARRATION SUBTITLES
+    // =========================================================================
+    const SUBTITLES = [
+      { start: 0.15, end: 4.85, html: 'What if Earth suddenly stopped spinning… <span class="accent">RIGHT NOW?</span>' },
+      { start: 5.10, end: 10.80, html: 'Everything on its surface would keep moving at <span class="accent">incredible speed.</span>' },
+      { start: 11.15, end: 16.80, html: 'The oceans would <span class="accent">surge across continents,</span> reshaping the planet.' },
+      { start: 17.15, end: 23.80, html: "Earth's climate, atmosphere, and even the <span class=\"accent\">length of a day</span> would change dramatically." },
+      { start: 24.15, end: 28.60, html: 'And without its rotation, our world would become <span class="accent">completely different.</span>' }
+    ];
+
+    const elFlash = document.getElementById('flash-layer');
+    const elHook = document.getElementById('hook-title');
+    const elInertiaHud = document.getElementById('inertia-hud');
+    const elClimateHud = document.getElementById('climate-hud');
+    const elOutro = document.getElementById('outro-brand');
+    const elBug = document.getElementById('brand-bug');
+    const elSub = document.getElementById('subtitle-text');
+
+    function updateSubtitles(t) {
+      let active = null;
+      for (const s of SUBTITLES) {
+        if (t >= s.start && t <= s.end) { active = s; break; }
+      }
+      if (!active) {
+        elSub.style.opacity = '0';
+        return;
+      }
+      if (elSub.dataset.current !== active.html) {
+        elSub.innerHTML = active.html;
+        elSub.dataset.current = active.html;
+      }
+      const fadeIn = Math.min(1, (t - active.start) / 0.22);
+      const fadeOut = Math.min(1, (active.end - t) / 0.25);
+      elSub.style.opacity = String(Math.max(0, Math.min(fadeIn, fadeOut)));
+    }
+
+    // =========================================================================
+    // 7. DETERMINISTIC FRAME RENDERER: window.renderFrame(frameNumber)
+    // =========================================================================
+    function renderFrame(frameNumber) {
+      const clamped = Math.max(0, Math.min(TOTAL_FRAMES - 1, Math.floor(frameNumber)));
+      const t = clamped / FPS;
+
+      masterTL.time(t);
+
+      const inCity = t >= 3.5 && t < 11.0;
+      const inOcean = t >= 11.0 && t < 17.0;
+      const inSpace = !inCity && !inOcean;
+
+      spaceGroup.visible = inSpace;
+      cityGroup.visible = inCity;
+      oceanGroup.visible = inOcean;
+
+      if (inSpace) {
+        scene.background.set('#050811');
+        scene.fog = null;
+      } else if (inCity) {
+        scene.background.set('#1e293b');
+        scene.fog = new THREE.FogExp2('#273549', 0.018);
+      } else {
+        scene.background.set('#5a6b7d');
+        scene.fog = null;
+      }
+
+      if (inSpace) {
+        earthMesh.rotation.y = state.earthRotY;
+        cloudMesh.rotation.y = state.earthRotY + t * 0.018;
+        const sx = Math.cos(state.sunAngle) * 18;
+        const sz = Math.sin(state.sunAngle) * 18;
+        spaceSun.position.set(sx, 3.8, sz);
+        earthUniforms.uSunDir.value.set(sx, 3.8, sz).normalize();
+        earthUniforms.uTime.value = t;
+        earthUniforms.uClimateShift.value = state.climateShift;
+        earthUniforms.uFreezePulse.value = state.freezePulse;
+        cloudUniforms.uTime.value = t;
+        cloudUniforms.uStorminess.value = state.storminess;
+        shockwaveMat.uniforms.uProgress.value = state.shockProgress;
+        shockwaveMat.uniforms.uOpacity.value = state.shockOpacity;
+      }
+
+      if (inCity) {
+        const dtCity = Math.max(0, t - 3.5);
+        const inertiaRamp = Math.min(1, dtCity / 0.8);
+
+        for (const v of vehicles) {
+          const travel = v.speed * dtCity * (0.4 + 0.6 * inertiaRamp);
+          const wrappedX = ((v.baseX + travel + 45) % 90) - 45;
+          v.mesh.position.x = wrappedX;
+          v.mesh.position.z = v.baseZ + Math.sin(dtCity * 2.2 + v.baseX) * 0.35 * inertiaRamp;
+          v.mesh.rotation.y = Math.sin(dtCity * 1.6 + v.baseX) * v.yawRate * inertiaRamp;
+        }
+
+        for (let i = 0; i < lampPosts.length; i++) {
+          lampPosts[i].rotation.z = -(0.14 + Math.sin(dtCity * 7.0 + i) * 0.04) * inertiaRamp;
+        }
+
+        const brace = Math.min(1, dtCity / 1.1);
+        const gust = Math.sin(dtCity * 9.5) * 0.05;
+        human.pelvis.position.y = 0.94 - brace * 0.14;
+        human.pelvis.rotation.z = -brace * 0.24 + gust * 0.4;
+        human.spine.rotation.z = -brace * 0.22 + gust;
+        human.headPivot.rotation.z = brace * 0.18;
+        human.headPivot.rotation.y = -0.35 * brace;
+        human.rightArm.shoulder.rotation.z = 1.35 * brace + gust;
+        human.rightArm.shoulder.rotation.x = -0.55 * brace;
+        human.rightArm.elbow.rotation.z = 1.15 * brace;
+        human.leftArm.shoulder.rotation.z = -0.55 * brace - gust;
+        human.leftArm.elbow.rotation.z = 0.45 * brace;
+        human.leftLeg.hip.rotation.z = -0.32 * brace;
+        human.leftLeg.knee.rotation.z = 0.42 * brace;
+        human.rightLeg.hip.rotation.z = 0.38 * brace;
+        human.rightLeg.knee.rotation.z = 0.32 * brace;
+        human.scarfPivot.rotation.z = 0.18 + Math.sin(dtCity * 18.0) * 0.14;
+        human.scarfPivot.rotation.y = Math.cos(dtCity * 14.0) * 0.12;
+
+        vectorGroup.visible = t >= 5.0;
+        for (const a of arrows) {
+          const x = ((a.baseX + dtCity * a.speed + 30) % 60) - 30;
+          a.mesh.position.set(x, a.y, a.z);
+        }
+
+        for (let i = 0; i < debrisCount; i++) {
+          const s = debrisSeeds[i];
+          const x = ((s.x + dtCity * s.speed + 40) % 80) - 40;
+          const y = s.y + Math.sin(dtCity * 3.0 + i) * 0.5;
+          dummy.position.set(x, y, s.z);
+          dummy.rotation.set(dtCity * s.rotSpeed, dtCity * 1.4, dtCity * 2.1);
+          dummy.scale.set(s.scale * (1 + inertiaRamp * 1.2), s.scale, s.scale);
+          dummy.updateMatrix();
+          debrisInst.setMatrixAt(i, dummy.matrix);
+        }
+        debrisInst.instanceMatrix.needsUpdate = true;
+      }
+
+      if (inOcean) {
+        const dtOcean = t - 11.0;
+        oceanUniforms.uTime.value = dtOcean;
+        oceanUniforms.uSurgeX.value = state.surgeX;
+
+        const posArr = sprayGeo.attributes.position.array;
+        for (let i = 0; i < sprayCount; i++) {
+          const m = sprayMeta[i];
+          const cycle = (dtOcean * 1.4 + m.phase) % 1.0;
+          posArr[i * 3] = state.surgeX + m.dx + cycle * 9.5;
+          posArr[i * 3 + 1] = m.y0 + Math.sin(cycle * Math.PI) * m.lift;
+          posArr[i * 3 + 2] = m.z + Math.cos(dtOcean * 1.2 + m.phase) * 1.5;
+        }
+        sprayGeo.attributes.position.needsUpdate = true;
+      }
+
+      let shakeX = 0, shakeY = 0;
+      if (t >= 2.8 && t <= 3.35) {
+        const decay = Math.exp(-(t - 2.8) * 9.0);
+        shakeX = Math.sin(t * 95.0) * 0.14 * decay;
+        shakeY = Math.cos(t * 112.0) * 0.12 * decay;
+      }
+      camera.fov = state.camFov;
+      camera.updateProjectionMatrix();
+      camera.position.set(state.camX + shakeX, state.camY + shakeY, state.camZ);
+      camera.lookAt(state.lookX, state.lookY, state.lookZ);
+      if (state.camRoll !== 0) camera.rotateZ(state.camRoll);
+
+      elFlash.style.opacity = state.flashOpacity.toFixed(3);
+      elHook.style.opacity = state.hookOpacity.toFixed(3);
+      elHook.style.transform = `scale(${state.hookScale.toFixed(3)})`;
+      elInertiaHud.style.opacity = state.inertiaHudOpacity.toFixed(3);
+      elClimateHud.style.opacity = state.climateHudOpacity.toFixed(3);
+      elOutro.style.opacity = state.outroOpacity.toFixed(3);
+      elOutro.style.transform = `translateY(${state.outroY.toFixed(1)}px)`;
+      elBug.style.opacity = state.brandBugOpacity.toFixed(3);
+      updateSubtitles(t);
+
+      renderer.render(scene, camera);
+      if (IS_RENDER_MODE) {
+        renderer.getContext().finish();
+      }
+    }
+
+    window.renderFrame = renderFrame;
+    window.TOTAL_FRAMES = TOTAL_FRAMES;
+    window.FPS = FPS;
+
+    renderFrame(0);
+    window.__QUANTIX_READY__ = true;
+
+    if (!IS_RENDER_MODE) {
+      const playBtn = document.getElementById('play-btn');
+      const scrubber = document.getElementById('scrubber');
+      const readout = document.getElementById('frame-readout');
+      let playing = false;
+      let currentFrame = 0;
+      let lastTime = 0;
+
+      function syncUI(f) {
+        scrubber.value = String(f);
+        readout.textContent = `${String(f).padStart(3, '0')} / ${TOTAL_FRAMES - 1}`;
+      }
+
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playBtn.textContent = playing ? 'Pause' : 'Play';
+        if (playing) {
+          lastTime = performance.now();
+          requestAnimationFrame(tick);
+        }
       });
-      const tidalParticles = new THREE.Points(tidalGeom, tidalMat);
-      stickmanRoot.add(tidalParticles);
 
-      // =========================================================================
-      // 8. CINEMATIC LIGHTING RIG
-      // =========================================================================
-      const ambientLight = new THREE.AmbientLight(0x223355, 0.72);
-      scene.add(ambientLight);
+      scrubber.addEventListener('input', () => {
+        playing = false;
+        playBtn.textContent = 'Play';
+        currentFrame = Number(scrubber.value);
+        renderFrame(currentFrame);
+        syncUI(currentFrame);
+      });
 
-      // Fiery orange key light radiating from the accretion disk
-      const bhKeyLight = new THREE.PointLight(0xff842b, 5.5, 45, 1.35);
-      bhKeyLight.position.set(0.0, 3.2, -11.5);
-      scene.add(bhKeyLight);
-
-      // Relativistic cyan-blue rim light for crisp silhouette separation
-      const blueRimLight = new THREE.DirectionalLight(0x4cb2ff, 1.85);
-      blueRimLight.position.set(8.0, 6.0, 6.0);
-      scene.add(blueRimLight);
-
-      // Soft warm bounce light following the stickman so he never becomes an unreadable dark blob
-      const heroFillLight = new THREE.PointLight(0x88b8ff, 1.35, 10);
-      scene.add(heroFillLight);
-
-      // =========================================================================
-      // 9. DETERMINISTIC 30-SECOND TIMELINE ENGINE
-      //    Stage 1 (0.0 -  5.5s): Deep-space reveal & black hole looming
-      //    Stage 2 (5.5 - 12.5s): Gravity's pull — freefall begins
-      //    Stage 3 (12.5 - 19.5s): Time dilation & photon sphere approach
-      //    Stage 4 (19.5 - 25.5s): Spaghettification (tidal stretching)
-      //    Stage 5 (25.5 - 30.0s): Crossing event horizon & singularity flash
-      // =========================================================================
-      const tmpVec = new THREE.Vector3();
-      const stickmanPos = new THREE.Vector3();
-      const camPos = new THREE.Vector3();
-      const lookTarget = new THREE.Vector3();
-
-      function updateSceneAtTime(t) {
-        t = clamp(t, 0.0, DURATION);
-
-        // --- Stage weights ---
-        const s1 = smoothstep(0.0, 5.5, t);
-        const s2 = smoothstep(5.5, 12.5, t);
-        const s3 = smoothstep(12.5, 19.5, t);
-        const s4 = smoothstep(19.5, 25.5, t);
-        const s5 = smoothstep(25.5, 28.4, t);
-
-        // --- 1. Shaders & Deep Space Environment ---
-        nebulaUniforms.uTime.value = t;
-        nebulaUniforms.uIntensity.value = lerp(1.0, 1.45, s3) * (1.0 - smoothstep(26.5, 28.5, t) * 0.7);
-
-        // Disk spins faster as time dilation / proximity intensifies
-        const diskTime = t * (1.0 + s2 * 0.45 + s4 * 0.85);
-        diskUniforms.uTime.value = diskTime;
-        diskUniforms.uIntensity.value = lerp(0.95, 1.55, s4) * (1.0 + smoothstep(25.5, 28.0, t) * 0.65);
-
-        photonRingUniforms.uTime.value = diskTime;
-        photonRingUniforms.uBoost.value = lerp(1.0, 1.85, s4) + smoothstep(25.5, 28.0, t) * 1.4;
-
-        lensingUniforms.uTime.value = diskTime;
-        lensingUniforms.uIntensity.value = lerp(0.9, 1.5, s3) + smoothstep(25.5, 28.0, t) * 0.8;
-
-        // Subtle starfield drift
-        farStars.rotation.y = t * 0.012;
-        midStars.rotation.y = t * 0.024;
-        midStars.rotation.z = t * 0.008;
-
-        // --- 2. Orbiting Accretion Embers ---
-        const ePos = emberGeom.attributes.position.array;
-        for (let i = 0; i < EMBER_COUNT; i++) {
-          const d = emberBaseData[i];
-          const curAngle = d.angle + diskTime * d.speed * 0.65;
-          const wobble = Math.sin(t * 1.8 + d.angle * 3.0) * 0.14;
-          ePos[i * 3] = Math.cos(curAngle) * d.radius;
-          ePos[i * 3 + 1] = d.yOff + wobble;
-          ePos[i * 3 + 2] = Math.sin(curAngle) * d.radius;
+      function tick(now) {
+        if (!playing) return;
+        const elapsed = (now - lastTime) / 1000;
+        if (elapsed >= 1 / FPS) {
+          lastTime = now;
+          currentFrame = (currentFrame + 1) % TOTAL_FRAMES;
+          renderFrame(currentFrame);
+          syncUI(currentFrame);
         }
-        emberGeom.attributes.position.needsUpdate = true;
-
-        // --- 3. Stickman Trajectory (always smoothly approaching black hole) ---
-        let sx = 0.0, sy = -1.0, sz = 4.2;
-
-        if (t < 5.5) {
-          const p = easeInOutCubic(t / 5.5);
-          sx = Math.sin(t * 0.8) * 0.18;
-          sy = lerp(-1.05, -0.45, p) + Math.sin(t * 1.4) * 0.10;
-          sz = lerp(4.2, 2.7, p);
-        } else if (t < 12.5) {
-          const p = easeInOutCubic((t - 5.5) / 7.0);
-          sx = lerp(0.05, 0.35, Math.sin(p * Math.PI)) + Math.sin(t * 1.3) * 0.12;
-          sy = lerp(-0.45, 0.65, p);
-          sz = lerp(2.7, -1.6, p);
-        } else if (t < 19.5) {
-          const p = easeInOutCubic((t - 12.5) / 7.0);
-          sx = lerp(0.08, -0.28, Math.sin(p * Math.PI * 0.85));
-          sy = lerp(0.65, 1.75, p);
-          sz = lerp(-1.6, -6.0, p);
-        } else if (t < 25.5) {
-          const p = easeInOutCubic((t - 19.5) / 6.0);
-          sx = lerp(-0.22, 0.0, p);
-          sy = lerp(1.75, 2.65, p);
-          sz = lerp(-6.0, -10.2, p);
-        } else {
-          const p = easeInQuad(clamp((t - 25.5) / 2.9, 0.0, 1.0));
-          sx = 0.0;
-          sy = lerp(2.65, BLACK_HOLE_POS.y, p);
-          sz = lerp(-10.2, BLACK_HOLE_POS.z + 0.2, p);
-        }
-
-        stickmanPos.set(sx, sy, sz);
-        stickmanRoot.position.copy(stickmanPos);
-
-        // Hide stickman cleanly once inside event horizon after singularity flash
-        stickmanRoot.visible = t < 28.4;
-
-        // --- 4. Stickman Orientation & Articulated Limb Animation ---
-        // Gradually tilts from floating upright -> feet-first dive into black hole
-        const diveFactor = smootherstep(4.8, 16.0, t);
-        const pullDir = tmpVec.copy(BLACK_HOLE_POS).sub(stickmanPos).normalize();
-
-        // Stage 1: floats upright, slowly looking back & toward black hole
-        // Stage 2-5: tumbles gently then aligns along gravity vector feet-first
-        const pitch = lerp(0.08 + Math.sin(t * 1.1) * 0.08, -Math.PI * 0.44, diveFactor);
-        const yaw = lerp(Math.PI * 0.15 + Math.sin(t * 0.6) * 0.25, Math.PI * 0.88 + Math.sin(t * 0.9) * 0.18 * (1.0 - s4), diveFactor);
-        const roll = Math.sin(t * 1.2) * 0.16 * (1.0 - s4 * 0.7);
-        stickmanRoot.rotation.set(pitch, yaw, roll);
-
-        // Relativistic time-slowdown factor on limb flailing in Stage 3
-        const limbPhase = t < 12.5
-          ? t * 3.4
-          : (12.5 * 3.4 + (t - 12.5) * lerp(2.1, 1.4, s3));
-
-        const panic = smoothstep(4.5, 11.0, t) * (1.0 - smoothstep(19.5, 24.5, t) * 0.65);
-
-        // Arms: zero-G float -> frantic reaching/flailing -> stretched overhead by tidal forces
-        const stretchPose = smoothstep(19.0, 25.0, t);
-        leftArm.shoulder.rotation.z = lerp(-0.35 - Math.sin(limbPhase) * 0.22, -2.55 - Math.sin(limbPhase * 1.6) * 0.35 * panic, Math.max(panic, stretchPose));
-        leftArm.shoulder.rotation.x = lerp(0.2 + Math.cos(limbPhase * 0.8) * 0.25, -0.35 + Math.sin(limbPhase * 1.3) * 0.45 * panic, panic) * (1.0 - stretchPose * 0.7);
-        leftArm.elbow.rotation.x = lerp(-0.45, -0.85 + Math.sin(limbPhase * 1.5) * 0.35, panic) * (1.0 - stretchPose * 0.8);
-
-        rightArm.shoulder.rotation.z = lerp(0.35 + Math.cos(limbPhase) * 0.22, 2.55 + Math.cos(limbPhase * 1.5) * 0.35 * panic, Math.max(panic, stretchPose));
-        rightArm.shoulder.rotation.x = lerp(-0.15 + Math.sin(limbPhase * 0.9) * 0.25, -0.3 + Math.cos(limbPhase * 1.4) * 0.45 * panic, panic) * (1.0 - stretchPose * 0.7);
-        rightArm.elbow.rotation.x = lerp(-0.4, -0.75 + Math.cos(limbPhase * 1.6) * 0.35, panic) * (1.0 - stretchPose * 0.8);
-
-        // Legs: gentle float -> kicking in freefall -> pulled straight downward by tidal gravity
-        leftLeg.hip.rotation.x = lerp(0.18 + Math.sin(limbPhase * 0.7) * 0.16, Math.sin(limbPhase * 1.7) * 0.58 * panic, panic) * (1.0 - stretchPose * 0.85);
-        leftLeg.knee.rotation.x = lerp(0.28, 0.45 + Math.max(0.0, Math.cos(limbPhase * 1.7)) * 0.55, panic) * (1.0 - stretchPose * 0.9);
-
-        rightLeg.hip.rotation.x = lerp(-0.14 + Math.cos(limbPhase * 0.7) * 0.16, -Math.sin(limbPhase * 1.7) * 0.58 * panic, panic) * (1.0 - stretchPose * 0.85);
-        rightLeg.knee.rotation.x = lerp(0.22, 0.45 + Math.max(0.0, -Math.cos(limbPhase * 1.7)) * 0.55, panic) * (1.0 - stretchPose * 0.9);
-
-        // Head looks toward the black hole as danger grows
-        headPivot.rotation.x = lerp(0.12, -0.35, s2) + Math.sin(t * 1.5) * 0.08 * (1.0 - stretchPose);
-        headPivot.rotation.y = Math.sin(t * 0.9) * 0.22 * (1.0 - s2 * 0.8);
-
-        // --- 5. SPAGHETTIFICATION (Stage 4 & 5) ---
-        const spag = smootherstep(19.5, 26.8, t);
-        const stretchY = lerp(1.0, 2.95, spag);
-        const squeezeXZ = lerp(1.0, 0.44, spag);
-        stickmanStretch.scale.set(squeezeXZ, stretchY, squeezeXZ);
-
-        // Stickman body heats up with glowing orange tidal energy near horizon
-        const heat = smoothstep(18.5, 26.0, t);
-        bodyMat.emissive.setRGB(
-          lerp(0.09, 0.95, heat),
-          lerp(0.15, 0.42, heat),
-          lerp(0.26, 0.10, heat)
-        );
-        bodyMat.emissiveIntensity = lerp(0.45, 1.35, heat);
-
-        // Tidal energy particles peeling off stickman toward the black hole
-        tidalMat.opacity = smoothstep(18.8, 21.5, t) * (1.0 - smoothstep(27.0, 28.3, t)) * 0.9;
-        const tPos = tidalGeom.attributes.position.array;
-        for (let i = 0; i < TIDAL_COUNT; i++) {
-          const td = tidalBase[i];
-          const prog = (td.offset + t * td.speed * 0.55) % 1.0;
-          const r = td.rad * (1.0 - prog * 0.55);
-          tPos[i * 3] = Math.cos(td.angle + t * 2.5) * r;
-          tPos[i * 3 + 1] = lerp(0.8, -3.2, prog);
-          tPos[i * 3 + 2] = Math.sin(td.angle + t * 2.5) * r;
-        }
-        tidalGeom.attributes.position.needsUpdate = true;
-
-        // --- 6. Time-Dilation Ripple Rings (Stage 3 & 4) ---
-        const rippleActive = smoothstep(12.2, 14.0, t) * (1.0 - smoothstep(25.0, 27.0, t));
-        for (let i = 0; i < rippleRings.length; i++) {
-          const ring = rippleRings[i];
-          const phase = ((t * 0.42) + i * 0.25) % 1.0;
-          ring.position.copy(stickmanPos);
-          ring.lookAt(BLACK_HOLE_POS);
-          const sc = lerp(0.6, 4.6, easeOutCubic(phase));
-          ring.scale.set(sc, sc, 1.0);
-          ring.material.opacity = rippleActive * (1.0 - phase) * Math.sin(phase * Math.PI) * 0.52;
-        }
-
-        // --- 7. Relativistic Speed-Lines (Stage 2 - 5) ---
-        const streakStrength = smoothstep(6.0, 14.0, t) * (1.0 - smoothstep(27.6, 28.6, t));
-        streakMat.opacity = streakStrength * 0.48;
-        const sArr = streakGeom.attributes.position.array;
-        for (let i = 0; i < STREAK_COUNT; i++) {
-          const sd = streakData[i];
-          const prog = (sd.phase + t * sd.speed * (0.6 + s3 * 0.8)) % 1.0;
-          const zStart = lerp(8.5, -12.5, prog);
-          const len = lerp(0.7, 2.8, streakStrength);
-          const radScale = lerp(1.0, 0.32, prog);
-          const x = Math.cos(sd.ang) * sd.rad * radScale;
-          const y = BLACK_HOLE_POS.y * prog + Math.sin(sd.ang) * sd.rad * radScale;
-
-          sArr[i * 6] = x;
-          sArr[i * 6 + 1] = y;
-          sArr[i * 6 + 2] = zStart;
-
-          sArr[i * 6 + 3] = x * 0.92;
-          sArr[i * 6 + 4] = lerp(y, BLACK_HOLE_POS.y, 0.08);
-          sArr[i * 6 + 5] = zStart - len;
-        }
-        streakGeom.attributes.position.needsUpdate = true;
-
-        // --- 8. Dynamic Hero Fill Light & Black Hole Lighting ---
-        heroFillLight.position.set(stickmanPos.x + 1.4, stickmanPos.y + 1.2, stickmanPos.z + 2.6);
-        heroFillLight.intensity = lerp(1.35, 2.2, s3) * (1.0 - s5);
-        bhKeyLight.intensity = lerp(5.2, 10.5, s4);
-
-        // --- 9. Cinematic Camera Choreography (Guarantees Stickman Always Framed) ---
-        let rollAngle = 0.0;
-
-        if (t < 5.5) {
-          // Stage 1: Close hero intro -> sweeping pull-back revealing colossal black hole
-          const p = easeInOutCubic(t / 5.5);
-          camPos.set(
-            lerp(1.45, -2.05, p),
-            lerp(-0.55, 0.15, p),
-            lerp(7.6, 8.6, p)
-          );
-          // Frame stickman in lower-center, black hole rising above
-          lookTarget.set(
-            lerp(stickmanPos.x, 0.0, 0.35),
-            lerp(stickmanPos.y + 0.55, 1.35, p),
-            lerp(stickmanPos.z, BLACK_HOLE_POS.z, 0.32)
-          );
-          rollAngle = lerp(0.03, -0.04, p);
-        } else if (t < 12.5) {
-          // Stage 2: Smooth orbital tracking arc as freefall begins
-          const p = easeInOutCubic((t - 5.5) / 7.0);
-          camPos.set(
-            lerp(-2.05, 2.55, p),
-            lerp(0.15, 1.05, p),
-            lerp(8.6, 3.8, p)
-          );
-          lookTarget.set(
-            lerp(stickmanPos.x, BLACK_HOLE_POS.x, 0.28),
-            lerp(stickmanPos.y + 0.55, BLACK_HOLE_POS.y - 0.8, 0.35),
-            lerp(stickmanPos.z, BLACK_HOLE_POS.z, 0.35)
-          );
-          rollAngle = lerp(-0.04, 0.07, p);
-        } else if (t < 19.5) {
-          // Stage 3: Dramatic Dutch-angle push-in as time dilation hits
-          const p = easeInOutCubic((t - 12.5) / 7.0);
-          camPos.set(
-            lerp(2.55, -2.25, p),
-            lerp(1.05, 1.75, p),
-            lerp(3.8, -0.4, p)
-          );
-          lookTarget.set(
-            lerp(stickmanPos.x, BLACK_HOLE_POS.x, 0.25),
-            lerp(stickmanPos.y + 0.45, BLACK_HOLE_POS.y - 0.4, 0.32),
-            lerp(stickmanPos.z, BLACK_HOLE_POS.z, 0.38)
-          );
-          rollAngle = lerp(0.07, -0.11, p);
-        } else if (t < 25.5) {
-          // Stage 4: Close tracking shot showcasing spaghettification against blazing disk
-          const p = easeInOutCubic((t - 19.5) / 6.0);
-          camPos.set(
-            lerp(-2.25, 1.75, p),
-            lerp(1.75, 2.15, p),
-            lerp(-0.4, -3.6, p)
-          );
-          lookTarget.set(
-            lerp(stickmanPos.x, BLACK_HOLE_POS.x, 0.30),
-            lerp(stickmanPos.y + 0.2, BLACK_HOLE_POS.y - 0.2, 0.35),
-            lerp(stickmanPos.z, BLACK_HOLE_POS.z, 0.40)
-          );
-          rollAngle = lerp(-0.11, 0.06, p);
-        } else {
-          // Stage 5: Plunge into the event horizon -> dramatic pullback/stillness
-          const p = easeInOutCubic(clamp((t - 25.5) / 3.2, 0.0, 1.0));
-          camPos.set(
-            lerp(1.75, 0.0, p),
-            lerp(2.15, BLACK_HOLE_POS.y, p),
-            lerp(-3.6, -11.4, p)
-          );
-          lookTarget.copy(BLACK_HOLE_POS);
-          rollAngle = lerp(0.06, 0.0, p);
-        }
-
-        // Deterministic micro-shake during intense gravity (Stages 3–5)
-        const shakeAmp = smoothstep(16.0, 26.5, t) * (1.0 - smoothstep(28.2, 29.0, t)) * 0.095;
-        camPos.x += Math.sin(t * 27.0) * shakeAmp;
-        camPos.y += Math.cos(t * 33.0) * shakeAmp;
-
-        camera.position.copy(camPos);
-        camera.lookAt(lookTarget);
-        camera.rotation.z += rollAngle;
-
-        // Subtle FOV punch for cinematic speed sensation
-        camera.fov = lerp(46.0, 58.0, smoothstep(12.0, 27.5, t));
-        camera.updateProjectionMatrix();
-
-        // --- 10. Cinematic Overlays (Fade-In, Singularity Flash, Ending Matte) ---
-        // Crisp 0.5s opening fade-in
-        const openFade = 1.0 - smoothstep(0.0, 0.55, t);
-
-        // Singularity flash peaks at 28.25s then resolves into deep cosmic stillness
-        const flashRise = smoothstep(27.4, 28.25, t);
-        const flashFall = 1.0 - smoothstep(28.35, 29.35, t);
-        const flashVal = flashRise * flashFall;
-        flashOverlay.style.opacity = flashVal.toFixed(4);
-
-        // Clean fade-to-black at the very end (29.2s - 30.0s)
-        const endFade = smoothstep(29.15, 30.0, t);
-        fadeOverlay.style.opacity = Math.max(openFade, endFade).toFixed(4);
-
-        // Render frame
-        renderer.render(scene, camera);
+        requestAnimationFrame(tick);
       }
-
-      // =========================================================================
-      // 10. GLOBAL DETERMINISTIC CONTROLS (FOR PLAYWRIGHT & AUTO-PLAY)
-      // =========================================================================
-      let manualMode = new URLSearchParams(window.location.search).get('manual') === '1';
-      let startTimestamp = null;
-      let rafId = null;
-
-      window.DURATION = DURATION;
-      window.currentTime = 0.0;
-      window.isReady = false;
-
-      // Playwright calls window.setTime(t) for exact frame-by-frame deterministic capture
-      window.setTime = function (t) {
-        manualMode = true;
-        if (rafId !== null) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        window.currentTime = clamp(Number(t) || 0.0, 0.0, DURATION);
-        updateSceneAtTime(window.currentTime);
-        return window.currentTime;
-      };
-
-      function animate(now) {
-        if (manualMode) return;
-        if (startTimestamp === null) startTimestamp = now;
-        const elapsed = ((now - startTimestamp) / 1000.0) % DURATION;
-        window.currentTime = elapsed;
-        updateSceneAtTime(elapsed);
-        rafId = requestAnimationFrame(animate);
-      }
-
-      // Initial deterministic frame at t = 0
-      updateSceneAtTime(0.0);
-      window.isReady = true;
-
-      if (!manualMode) {
-        rafId = requestAnimationFrame(animate);
-      }
-    })();
+    }
   </script>
 </body>
 </html>
