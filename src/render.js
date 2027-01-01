@@ -33,11 +33,12 @@ try {
   });
 
   await page.goto(`http://127.0.0.1:${PORT}/?manual=1`);
-  await page.waitForFunction(() => window.isReady === true);
-
+await page.waitForFunction(
+  () => typeof window.renderFrame === "function",
+  { timeout: 120000 }
+);
   for (let i = 0; i < TOTAL_FRAMES; i++) {
-    await page.evaluate((time) => window.setTime(time), i / FPS);
-
+await page.evaluate((frameNumber) => window.renderFrame(frameNumber), i);
     const filename = `frames/frame-${String(i).padStart(4, "0")}.png`;
 
     await page.screenshot({
